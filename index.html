@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+<meta name="theme-color" content="#eef6fc"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Elemantra"/>
+<meta name="description" content="Tap, merge and discover all 118 elements! Learn real chemistry in a fun idle game."/>
+<title>Elemantra — Alchemy of Elements</title>
+<link rel="manifest" href="./manifest.json"/>
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"/>
+<link rel="apple-touch-icon" href="./icon-192.png"/>
+<style>
+/* ============ ELEMANTRA — REAL LAB THEME (bright chemistry lab) ============ */
+:root{
+  --bg:#e9f3fb; --panel:#ffffff; --text:#14304a; --dim:#5c7d96;
+  --line:#c9dcec; --line2:#a9c6dd;
+  --accent:#0b84e8; --accent-d:#075fae; --teal:#00a896;
+  --gold:#f08c00; --gold-d:#b35c00; --green:#2f9e44; --red:#e03131;
+  --glow:rgba(11,132,232,.35);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:
+    radial-gradient(900px 500px at 15% -5%, #ffffff 0%, rgba(255,255,255,0) 60%),
+    radial-gradient(900px 600px at 100% 0%, #d4ecff 0%, rgba(212,236,255,0) 55%),
+    linear-gradient(180deg,#eef6fc 0%, #dcecf9 60%, #cfe3f4 100%);
+  color:var(--text); overflow:hidden; touch-action:manipulation; user-select:none; -webkit-user-select:none;
+}
+#app{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;position:relative}
+header{display:flex;align-items:center;gap:5px;padding:8px 8px;background:rgba(255,255,255,.85);backdrop-filter:blur(6px);border-bottom:1.5px solid var(--line);z-index:5;flex:none}
+.logo{font-weight:900;letter-spacing:0;font-size:13px;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(90deg,#0b84e8,#00a896);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.currency{background:#fff;border:1.5px solid var(--line2);border-radius:20px;padding:3px 8px;font-weight:800;color:var(--gold-d);font-size:12.5px;white-space:nowrap;flex:none;box-shadow:0 1px 3px rgba(20,48,74,.08)}
+.currency.small{color:var(--accent-d)}
+.currency.spacer{margin-left:auto;cursor:pointer}
+.cur-row{display:flex;align-items:center;gap:10px;width:100%;background:#f4f9fd;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px;color:var(--text);font-size:14px;font-weight:600;cursor:pointer}
+.cur-row.on{border-color:var(--accent);background:#e3f1fd}
+.cur-flag{font-size:18px}
+.cur-name{flex:1;text-align:left}
+.cur-sym{color:var(--dim);font-size:12px}
+.cur-on{color:var(--accent);font-weight:800}
+.fx{font-size:12.5px;color:var(--dim);line-height:1.55;margin-top:4px}
+.fx b{color:var(--text)}
+.icon-btn{background:#fff;border:1.5px solid var(--line2);color:var(--text);border-radius:10px;width:32px;height:32px;font-size:14px;cursor:pointer;flex:none;box-shadow:0 1px 3px rgba(20,48,74,.08)}
+main{flex:1;overflow:hidden;position:relative}
+.panel{display:none}
+.panel.active{display:block;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.panel{padding:12px}
+#labPanel.active{display:flex;flex-direction:column;overflow:hidden;height:100%;padding:10px 10px 6px}
+.ptitle{font-size:19px;margin-bottom:6px;color:var(--text)}
+.psub{color:var(--dim);font-size:13px;margin-bottom:12px;line-height:1.5}
+
+/* ---------- LAB FIELD (beaker glass) ---------- */
+#field{position:relative;flex:1 1 auto;min-height:200px;border-radius:18px;overflow:hidden;
+  background:
+    radial-gradient(circle at 50% 38%, #ffffff 0%, #eaf5fd 55%, #d8ebfa 100%);
+  border:2px solid var(--line2);
+  box-shadow:inset 0 3px 14px rgba(20,48,74,.08), inset 0 -1px 0 #ffffff, 0 4px 14px rgba(20,48,74,.10)}
+#field::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:
+    repeating-linear-gradient(0deg, rgba(11,132,232,.06) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(90deg, rgba(11,132,232,.06) 0 1px, transparent 1px 26px)}
+#field::after{content:'';position:absolute;left:6%;right:6%;top:10px;height:34px;border-radius:16px;pointer-events:none;
+  background:linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,0))}
+#atoms{position:absolute;inset:0}
+#zoneAtoms{position:absolute;inset:0;display:none}
+#field.zone-open #zoneAtoms{display:block}
+#field.zone-open #atoms{display:none}
+#fx{position:absolute;inset:0;z-index:3;pointer-events:none}
+
+/* tiny round TAP button — just "+" */
+#core{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:54px;height:54px;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%, #8fd0ff 0%, #1e95f2 45%, #075fae 100%);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:32px;font-weight:800;line-height:1;
+  cursor:pointer;z-index:5;box-shadow:0 5px 14px rgba(11,132,232,.45), inset 0 2px 4px rgba(255,255,255,.55), inset 0 -4px 6px rgba(0,40,90,.35);
+  animation:corePulse 1.5s ease-in-out infinite;text-shadow:0 1px 2px rgba(0,60,120,.4)}
+#core::after{content:'';position:absolute;inset:-7px;border-radius:50%;border:2.5px solid rgba(11,132,232,.4);animation:ring 1.5s ease-out infinite;pointer-events:none}
+@keyframes ring{0%{transform:scale(.86);opacity:.9}100%{transform:scale(1.45);opacity:0}}
+@keyframes corePulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.08)}}
+
+/* sell bin */
+#sellZone{position:absolute;right:10px;bottom:12px;width:54px;height:54px;border-radius:50%;background:#fff;cursor:pointer;
+  border:2.5px solid #f08c00;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;
+  color:#c76a00;z-index:20;box-shadow:0 3px 10px rgba(240,140,0,.30);transition:transform .15s, box-shadow .2s, background .2s}
+#sellZone .sz-ic{font-size:20px;font-weight:900}
+#sellZone small{font-size:7.5px;font-weight:900;letter-spacing:1.2px;margin-top:1px}
+#sellZone.hot{transform:scale(1.22);background:#fff3d6;box-shadow:0 0 0 6px rgba(255,193,64,.45), 0 3px 12px rgba(240,140,0,.5)}
+#mergeZone{position:absolute;right:10px;bottom:76px;width:54px;height:54px;border-radius:50%;background:#fff;border:2.5px solid #0b84e8;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;color:#0b84e8;z-index:20;box-shadow:0 3px 10px rgba(11,132,232,.30);cursor:pointer;transition:transform .15s, box-shadow .2s}
+#mergeZone .mz-ic{font-size:18px}
+#mergeZone small{font-size:7px;font-weight:900;letter-spacing:1px;margin-top:1px}
+#mergeZone:active{transform:scale(1.14);box-shadow:0 0 0 6px rgba(11,132,232,.25), 0 3px 12px rgba(11,132,232,.45)}
+
+/* ---------- GROUP ZONES (unlocked per completed group) ---------- */
+#zoneBar{position:absolute;top:8px;left:8px;right:8px;display:none;flex-wrap:nowrap;overflow-x:auto;gap:5px;z-index:18;padding-bottom:2px;scrollbar-width:none}
+#zoneBar::-webkit-scrollbar{display:none}
+.zone-pill{display:inline-flex;flex:none;align-items:center;gap:5px;background:rgba(255,255,255,.94);border:1.5px solid var(--line2);border-radius:16px;padding:4px 9px;font-size:10.5px;font-weight:800;color:var(--text);cursor:pointer;box-shadow:0 2px 6px rgba(20,48,74,.16);animation:pillPop .3s ease}
+.zone-pill:active{transform:scale(.95)}
+.zone-pill .zdot{width:9px;height:9px;border-radius:3px;flex:none}
+.zone-pill .zcnt{font-size:9.5px;color:var(--dim);font-weight:700}
+@keyframes pillPop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+#zoneHead{display:none;position:absolute;top:0;left:0;right:0;padding:8px 10px;z-index:22;align-items:center;gap:7px;background:linear-gradient(180deg,rgba(255,255,255,.97) 55%,rgba(255,255,255,0))}
+#zoneHead .zdot{width:12px;height:12px;border-radius:4px;flex:none}
+#zvTitle{font-weight:900;font-size:14px}
+#zvProg{font-size:10.5px;color:var(--dim);font-weight:700;margin-right:auto}
+#zvTake{border:1.5px solid var(--line2);background:#fff;border-radius:9px;padding:5px 8px;font-size:10px;font-weight:800;cursor:pointer;color:var(--text)}
+#zvClose{border:none;background:#14304a;color:#fff;border-radius:9px;width:28px;height:28px;font-size:13px;font-weight:900;cursor:pointer}
+#zoneSpawn{display:none;position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 32% 28%, #8fd0ff 0%, #1e95f2 45%, #075fae 100%);align-items:center;justify-content:center;color:#fff;font-size:32px;font-weight:800;line-height:1;cursor:pointer;z-index:20;box-shadow:0 5px 14px rgba(11,132,232,.45), inset 0 2px 4px rgba(255,255,255,.55);animation:corePulse 1.5s ease-in-out infinite}
+#zoneMergeBtn{display:none;position:absolute;right:10px;bottom:12px;width:54px;height:54px;border-radius:50%;background:#fff;border:2.5px solid #0b84e8;flex-direction:column;align-items:center;justify-content:center;line-height:1;color:#0b84e8;z-index:20;box-shadow:0 3px 10px rgba(11,132,232,.3);cursor:pointer}
+#zoneMergeBtn .mz-ic{font-size:18px}
+#zoneMergeBtn small{font-size:7px;font-weight:900;letter-spacing:1px;margin-top:1px}
+#zoneMergeBtn:active{transform:scale(1.12)}
+#field.zone-open #core, #field.zone-open #mergeZone, #field.zone-open #sellZone, #field.zone-open #zoneBar{display:none}
+#field.zone-open #zoneHead{display:flex}
+#field.zone-open #zoneSpawn{display:flex}
+#field.zone-open #zoneMergeBtn{display:flex}
+
+/* atoms: numbered balls like real element models */
+.atom{position:absolute;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;animation:popIn .25s ease-out, bob 3s ease-in-out .25s infinite}
+.nuc{width:40px;height:40px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#14243a;position:relative;z-index:1}
+.orb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:0}
+.orb ellipse{fill:none;stroke:#0b84e8;stroke-width:1.1;opacity:.45}
+.orb .e{fill:#0b84e8;opacity:.9}
+.atom .an{font-size:7.5px;font-weight:800;opacity:.8;line-height:1}
+.atom .sym{font-size:14px;font-weight:900;line-height:1.05;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+.atom.drag{transform:scale(1.18);cursor:grabbing;filter:brightness(1.06);z-index:10!important}
+.atom.drag .nuc{box-shadow:0 0 0 5px rgba(11,132,232,.25), 0 8px 16px rgba(20,48,74,.35)!important}
+.atom.fresh{z-index:9!important}
+.atom.target{outline:3px solid #0b84e8;outline-offset:2px;filter:brightness(1.12) saturate(1.2)}
+.atom.fresh .nuc{animation:freshGlow .6s ease-out}
+@keyframes freshGlow{0%{box-shadow:0 0 0 0 rgba(11,132,232,.75)}100%{box-shadow:0 0 0 16px rgba(11,132,232,0)}}
+@keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.floater{position:absolute;font-weight:900;color:#c2255c;pointer-events:none;animation:rise 1s ease-out forwards;text-shadow:0 1px 0 #fff, 0 0 6px #fff;font-size:15px}
+@keyframes rise{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-52px)}}
+.particle{position:absolute;width:8px;height:8px;border-radius:50%;background:#f08c00;pointer-events:none;animation:burst .6s ease-out forwards}
+@keyframes burst{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--dx),var(--dy));opacity:0}}
+#hint{padding:7px 6px 5px;text-align:center;color:var(--accent-d);font-size:13px;font-weight:700;flex:none;min-height:32px}
+
+/* ---------- BOTTOM-SHEET MERGE MENU (slides up from the bottom) ---------- */
+#invSheet{flex:none;height:62px;background:#fff;border:1.5px solid var(--line);border-radius:16px;box-shadow:0 -2px 10px rgba(20,48,74,.10);overflow:hidden;display:flex;flex-direction:column;transition:height .26s ease;margin-top:4px}
+#invSheet.dragging{transition:none}
+#invHandle{flex:none;padding:0 9px 5px;cursor:grab;touch-action:none}
+.grab{width:42px;height:4px;border-radius:2px;background:var(--line2);margin:5px auto 4px}
+.inv-head{display:flex;align-items:center;gap:7px;font-weight:800;font-size:12px}
+.inv-head #sellAllBtn{margin-left:auto;padding:4px 8px;font-size:10.5px;border-radius:8px}
+.inv-head #mergeAllBtn{padding:4px 8px;font-size:10.5px;border-radius:8px}
+#invTotal{margin-right:auto}
+#invChev{font-size:10px;color:var(--dim);transition:transform .25s;display:inline-block}
+#invSheet.open #invChev{transform:rotate(180deg)}
+#invTotal{color:var(--dim);font-size:11px;font-weight:600}
+#invList{flex:1 1 auto;min-height:0;display:flex;flex-wrap:wrap;gap:7px;overflow-y:auto;padding:5px 7px 9px;align-content:flex-start}
+#invSheet:not(.open) #invList{visibility:hidden}
+.inv-tile{flex:1 1 30%;min-width:96px;max-width:140px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:5px 5px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 2px 6px rgba(20,48,74,.10);justify-content:space-between}
+.it-top{display:flex;align-items:center;gap:6px}
+.it-cnt{font-size:11.5px;font-weight:900;color:var(--text)}
+.mini-atom{width:29px;height:29px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#10233c;flex:none;box-shadow:inset -3px -4px 6px rgba(0,0,0,.20), 0 1px 3px rgba(20,48,74,.28)}
+.mini-atom .an{font-size:7.5px;font-weight:800;line-height:1;opacity:.78}
+.mini-atom .sym{font-size:11px;font-weight:900;line-height:1.05}
+.mini-atom.sm{width:24px;height:24px;display:inline-flex}
+.mini-atom.sm .an{font-size:6.5px}
+.mini-atom.sm .sym{font-size:9px}
+.it-price{font-size:9.5px;color:var(--dim);font-weight:700;line-height:1.1}
+.it-btns{display:flex;gap:4px;width:100%;margin-top:1px}
+.mini-btn{flex:1;border:none;border-radius:7px;padding:4px 1px;font-size:9px;font-weight:900;cursor:pointer;color:#fff;letter-spacing:.1px;white-space:nowrap;overflow:hidden}
+.mini-btn:active{transform:scale(.95)}
+.mini-btn:disabled{opacity:.32;cursor:not-allowed}
+.mini-btn.blue{background:linear-gradient(180deg,#3fa2f2,#0b84e8)}
+.mini-btn.amber{background:linear-gradient(180deg,#ffc94d,#f08c00);color:#4a2c00}
+.inv-info{flex:1;min-width:0}
+.inv-info b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-info span{font-size:11.5px;color:var(--dim)}
+.empty{color:var(--dim);text-align:center;padding:14px 10px;font-size:12.5px;width:100%;align-self:center}
+.btn{background:linear-gradient(180deg,#2f9df0,#0b84e8);border:none;color:#fff;border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:13px;flex:none;box-shadow:0 2px 5px rgba(11,132,232,.25)}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+.btn.gold{background:linear-gradient(180deg,#ffc94d,#f08c00);color:#3d2300;box-shadow:0 2px 5px rgba(240,140,0,.3)}
+.btn.green{background:linear-gradient(180deg,#51cf66,#2f9e44);box-shadow:0 2px 5px rgba(47,158,68,.3)}
+
+.product-space{height:104px;position:relative;overflow:hidden;border:1px solid #b9dcf3;border-radius:14px;background:linear-gradient(180deg,#f5fbff,#e4f4ff);margin:8px 0 6px;box-shadow:inset 0 2px 8px rgba(20,48,74,.06)}
+.space-label{position:absolute;left:9px;top:7px;color:#66839a;font-size:10px;font-weight:800;letter-spacing:.3px}
+.product-drop{position:absolute;top:20px;left:var(--x);font-size:30px;filter:drop-shadow(0 3px 3px rgba(20,48,74,.2));animation:productFall 1.65s ease-in forwards;pointer-events:none;z-index:2}
+.product-drop b{display:block;position:absolute;top:30px;left:50%;transform:translateX(-50%);font-size:9px;white-space:nowrap;background:#fff;border-radius:8px;padding:2px 5px;color:#24516c;box-shadow:0 1px 4px #9ab8cc}
+@keyframes productFall{0%{opacity:0;transform:translateY(-8px) scale(.7)}12%{opacity:1;transform:translateY(0) scale(1)}78%{opacity:1;transform:translateY(48px) scale(1)}100%{opacity:0;transform:translateY(74px) scale(.75)}}
+.product-stock{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0 10px}
+.stock-chip{border-radius:12px;background:#effaf3;border:1px solid #b4e3c0;color:#246b39;padding:5px 9px;font-weight:800;font-size:11px}
+/* ---------- CARDS ---------- */
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 2px 8px rgba(20,48,74,.07)}
+.card h3{font-size:15px;margin-bottom:4px;color:var(--text)}
+.card p{font-size:12.5px;color:var(--dim);line-height:1.5;margin-top:4px}
+.card .row{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.card.upg{padding:10px 12px;margin-bottom:8px}
+.upg-head{display:flex;align-items:center;gap:10px}
+.upg-ic{width:36px;height:36px;border-radius:10px;background:#eaf4fd;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.upg-info{flex:1;min-width:0}
+.upg-name{font-size:14px;font-weight:800}
+.upg-val{font-size:11.5px;color:var(--dim);font-weight:600;margin-top:1px}
+.upg-val b{color:var(--accent-d)}
+.upg-btn{width:100%;padding:8px;font-size:13px;margin-top:8px}
+.lvl{color:var(--accent-d);font-size:12px;font-weight:700}
+.formula{color:var(--teal);font-size:13px;font-weight:800}
+.eq{font-size:14px;color:var(--text);font-weight:800;letter-spacing:.3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#f1f8fe;border:1.5px solid var(--line);border-radius:16px;padding:3px 9px 3px 4px;font-size:12px;font-weight:800;color:var(--text)}
+.lbl{color:var(--dim);font-size:11.5px;font-weight:700}
+
+/* ---------- TABLE ---------- */
+.prog{height:12px;background:#e3eef8;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:6px}
+#progBar{height:100%;width:0%;background:linear-gradient(90deg,#0b84e8,#00a896);transition:width .4s}
+#ptTabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+#ptTabs::-webkit-scrollbar{display:none}
+.pt-tab{flex:none;display:inline-flex;align-items:center;gap:5px;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:6px 10px;font-size:11.5px;font-weight:800;color:var(--dim);cursor:pointer;white-space:nowrap}
+.pt-tab .dot{width:10px;height:10px;border-radius:3px;flex:none}
+.pt-tab .cnt{font-size:10px;font-weight:700;color:var(--dim)}
+.pt-tab.on{border-color:var(--accent);background:#e3f1fd;color:var(--accent-d)}
+.pt-tab.on .cnt{color:var(--accent-d)}
+#ptGrid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;padding-bottom:16px}
+#ptGrid.grp{grid-template-columns:repeat(6,1fr)}
+.pt-cell{aspect-ratio:1;border-radius:6px;background:#fff;border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:#9db6c9}
+.pt-cell .num{font-size:8px}
+.pt-cell .sym{font-weight:900;font-size:12px}
+.pt-cell.found{color:#10233c;border-color:transparent}
+.pt-cell.found .num{color:rgba(16,35,60,.65)}
+
+/* ---------- TAB BAR ---------- */
+#tabbar{display:flex;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-top:1.5px solid var(--line);padding:5px 4px calc(5px + env(safe-area-inset-bottom));flex:none}
+.tab{flex:1;background:none;border:none;color:var(--dim);font-size:9px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0;cursor:pointer;border-radius:10px;font-weight:700}
+.tab .ic{font-size:17px}
+
+/* ---------- AD BANNER (placeholder — hook AdMob when publishing) ---------- */
+#adBanner{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff7e0;border-top:1.5px solid #f3d38a;color:#8a6a1f;font-size:10.5px;font-weight:700;padding:4px 8px;letter-spacing:.2px;cursor:pointer}
+#adBanner b{color:#b35c00}
+#adBanner.off{display:none}
+
+/* ---------- SHOP ---------- */
+.shop-bal{display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#fff8e6,#ffedc2);border:1.5px solid #f3d38a;border-radius:14px;padding:10px 14px;margin-bottom:10px;font-weight:800;color:#7a5a12;font-size:14px}
+.shop-bal #shopTokens{font-size:20px}
+.shop-bal .sb-note{margin-left:auto;font-size:10.5px;font-weight:600;color:#9a7a2f;text-align:right;line-height:1.3}
+.shop-section{font-size:11px;font-weight:900;color:var(--dim);letter-spacing:.8px;margin:12px 3px 6px;text-transform:uppercase}
+.upg-ic.gold-ic{background:#fff3d1}
+.upg-btn.tok{background:linear-gradient(180deg,#8f7bff,#5b45d8);box-shadow:0 2px 5px rgba(91,69,216,.3)}
+.boost-on{background:#e8f7ee!important;border-color:#9adba9!important}
+.tab.active{color:var(--accent-d);background:#e3f1fd}
+.tab.locked{opacity:.5}
+
+/* ---------- MODAL / TOAST ---------- */
+#modal{position:fixed;inset:0;background:rgba(13,35,58,.45);display:none;align-items:flex-end;justify-content:center;z-index:70}
+#modal.show{display:flex}
+.modal-card{background:#fff;border:1.5px solid var(--line);border-bottom:none;border-radius:22px 22px 0 0;padding:16px 20px 14px;max-width:480px;width:100%;text-align:center;animation:slideUp .25s ease;max-height:78dvh;display:flex;flex-direction:column;box-shadow:0 -6px 24px rgba(13,35,58,.25)}
+@keyframes slideUp{from{transform:translateY(60%);opacity:0}}
+#modalTitle{font-size:17px;font-weight:900;margin-bottom:8px;flex:none;color:var(--text)}
+#modalBody{font-size:14px;line-height:1.55;color:var(--text);text-align:left;margin-bottom:6px;overflow-y:auto;flex:1 1 auto;min-height:0}
+#modalSub{font-size:12.5px;color:var(--accent-d);font-weight:800;margin-bottom:12px;flex:none}
+#modalBtn{width:100%;padding:9px 12px;font-size:14px;flex:none;margin-top:auto}
+#toast{position:fixed;left:50%;top:54px;transform:translateX(-50%) translateY(-14px);background:#14304a;border:none;color:#fff;padding:9px 16px;border-radius:12px;font-size:12.5px;opacity:0;pointer-events:none;transition:.3s;z-index:60;max-width:90%;text-align:center;font-weight:700;box-shadow:0 4px 14px rgba(13,35,58,.35)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.dim{color:var(--dim);font-size:12px;margin-top:10px}
+#resetBtn{margin-top:14px;width:100%}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo" id="highestElement" title="Highest discovered element">⚛️ Hydrogen</div>
+    <div class="currency spacer" id="moneyBox" title="Tap to change currency">💰 <span id="money">$0.00</span> <span style="opacity:.55;font-size:10px">▾</span></div>
+    <div class="currency small" id="discBox">🧪 <span id="discCount">1/118</span></div>
+    <button class="icon-btn" id="helpBtn" title="Help">❓</button>
+    <button class="icon-btn" id="soundBtn" title="Sound">🔊</button>
+  </header>
+
+  <main>
+    <!-- LAB -->
+    <section class="panel active" id="labPanel">
+      <div id="field">
+        <div id="core" title="Tap for atoms">+</div>
+        <div id="atoms"></div>
+        <div id="zoneAtoms"></div>
+        <div id="fx"></div>
+        <div id="zoneBar"></div>
+        <div id="zoneHead"><span class="zdot" id="zvDot"></span><span id="zvTitle"></span><span id="zvProg"></span><button id="zvTake" title="Move all zone atoms to your inventory">📥 Take all</button><button id="zvClose" title="Close zone">✕</button></div>
+        <div id="zoneSpawn" title="Spawn a group element">+</div>
+        <div id="zoneMergeBtn" title="Merge floating zone atoms"><span class="mz-ic">⚡</span><small>MERGE</small></div>
+        <div id="mergeZone" title="Tap to merge floating atoms (smallest first)"><span class="mz-ic">⚡</span><small>MERGE</small></div>
+        <div id="sellZone" title="Drop an atom here to sell it"><span class="sz-ic">$</span><small>SELL</small></div>
+      </div>
+      <div id="hint">👆 Tap + to make Hydrogen!</div>
+      <div id="invSheet">
+        <div id="invHandle">
+          <div class="grab"></div>
+          <div class="inv-head">
+            <span>🎒 Atoms</span>
+            <span id="invTotal"></span>
+            <button class="btn" id="mergeAllBtn" style="display:none" title="Premium feature">⚡ Merge All</button>
+            <button class="btn gold" id="sellAllBtn">Sell All</button>
+            <span id="invChev">▲</span>
+          </div>
+        </div>
+        <div id="invList"></div>
+      </div>
+    </section>
+
+    <!-- UPGRADES -->
+    <section class="panel" id="upgradesPanel">
+      <h2 class="ptitle">⬆️ Upgrades</h2>
+      <p class="psub">Every level costs more — and gives more.</p>
+      <div id="upgList"></div>
+    </section>
+
+    <!-- PLANT -->
+    <section class="panel" id="plantPanel">
+      <h2 class="ptitle">🏭 Reaction Plant</h2>
+      <p class="psub">Unlocked after 10 discoveries. The Plant shows your available atoms; make compounds from their real recipes. Make each compound 10 times to unlock the next recipe.</p>
+      <div class="product-space" id="plantFloatSpace" aria-label="Plant compound output animation"><span class="space-label">🏭 Plant output</span></div>
+      <div id="plantStock" class="product-stock"></div>
+      <div id="plantList"></div>
+    </section>
+
+    <!-- REACTOR -->
+    <section class="panel" id="reactorPanel">
+      <h2 class="ptitle">⚗️ Chemical Reactor</h2>
+      <p class="psub">Run real reactions. Products animate in this reactor bay and enter compound stock for sale.</p>
+      <div class="product-space" id="reactorFloatSpace" aria-label="Reactor product output animation"><span class="space-label">⚗️ Reactor output</span></div>
+      <div id="reactorStock" class="product-stock"></div>
+      <div id="reactorList"></div>
+    </section>
+
+    <!-- SHOP -->
+    <section class="panel" id="shopPanel">
+      <h2 class="ptitle">🛒 Shop</h2>
+      <p class="psub">Spend 🔮 <b>Element Tokens</b> on premium boosts. Earn tokens by discovering elements, completing table groups, and your daily gift!</p>
+      <div class="shop-bal">🔮 <span id="shopTokens">0</span> Element Tokens <span class="sb-note">Earn 1 🔮 every 3rd new element<br>+5 🔮 for a full table group</span></div>
+      <div id="shopList"></div>
+    </section>
+
+    <!-- TABLE -->
+    <section class="panel" id="tablePanel">
+      <h2 class="ptitle">📊 Periodic Table</h2>
+      <div class="prog"><div id="progBar"></div></div>
+      <p class="psub" id="progText"></p>
+      <div id="ptTabs"></div>
+      <div id="ptGrid"></div>
+    </section>
+  </main>
+
+  <nav id="tabbar">
+    <button class="tab active" data-tab="lab"><span class="ic">🏠</span>Lab</button>
+    <button class="tab" data-tab="upgrades"><span class="ic">⬆️</span>Upgrades</button>
+    <button class="tab" data-tab="plant" id="plantTab"><span class="ic">🏭</span>Plant</button>
+    <button class="tab" data-tab="reactor" id="reactorTab"><span class="ic">⚗️</span>Reactor</button>
+    <button class="tab" data-tab="table"><span class="ic">📊</span>Table</button>
+    <button class="tab" data-tab="shop" id="shopTab"><span class="ic">🛒</span>Shop</button>
+  </nav>
+  <div id="adBanner"><span>📢 AD SPACE (placeholder)</span><b>Remove Ads → Shop</b></div>
+</div>
+
+<div id="modal"><div class="modal-card">
+  <div id="modalTitle"></div>
+  <div id="modalBody"></div>
+  <div id="modalSub"></div>
+  <button class="btn" id="modalBtn">Continue</button>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ================= DATA ================= */
+const ELEMENTS = [
+['H','Hydrogen','Hydrogen is the lightest and most abundant element in the universe, making up about three quarters of all normal matter. Stars, including our Sun, shine by fusing hydrogen into helium, and hydrogen powers the water that covers most of Earth.'],
+['He','Helium','Helium is a colorless, odorless gas so light it escapes Earth\'s gravity and drifts into space. It was discovered in sunlight before being found on Earth, fills party balloons, and cools MRI magnets to near absolute zero so they stay superconducting.'],
+['Li','Lithium','Lithium is the lightest metal — soft enough to cut with a knife and light enough to float on water. It reacts with water to give off hydrogen gas, and its remarkable ability to store electrical energy powers smartphones, laptops, and electric cars worldwide.'],
+['Be','Beryllium','Beryllium is a steel-gray metal that is light, stiff and strong, and transparent to X-rays, so it makes windows in X-ray machines. Its dust is toxic, so it must be handled carefully, yet it is prized in aerospace alloys and satellites.'],
+['B','Boron','Boron is a metalloid used since ancient times as borax for glazing pottery and preserving food. It makes heat-resistant borosilicate glass like Pyrex, strengthens crops, and absorbs neutrons, helping control nuclear reactors, while its compounds appear in detergents and antiseptics.'],
+['C','Carbon','Carbon is the backbone of all known life — every living thing is built from carbon chains. It forms more compounds than any other element, appearing as soft graphite in pencils, the hardest natural substance diamond, fossil fuels, plastics, and the carbon dioxide plants breathe in.'],
+['N','Nitrogen','Nitrogen makes up 78 percent of the air you breathe. In nature it is very unreactive, but industry turns it into ammonia fertilizer that feeds the world. It also builds proteins and DNA, appears in explosives like TNT, and cools things instantly as liquid nitrogen.'],
+['O','Oxygen','Oxygen is the most abundant element in Earth\'s crust and in your body by mass. It makes up about a fifth of the air and is essential for breathing and fire. Ozone high in the atmosphere shields us from ultraviolet rays, and hospitals keep tanks of it for patients.'],
+['F','Fluorine','Fluorine is the most reactive element of all — pale yellow gas that attacks almost every material and even burns water. It strengthens tooth enamel in toothpaste, is key to nonstick pans and refrigerants, and its discovery once cost several scientists their health.'],
+['Ne','Neon','Neon is a noble gas so unreactive it forms almost no compounds. When electricity passes through it, it glows a brilliant orange-red; glowing tubes full of it lit the first neon signs a century ago and still brighten cities at night. It also cools lasers.'],
+['Na','Sodium','Sodium is a soft, silvery metal that must be stored under oil because it reacts violently with water, sometimes bursting into flame. Yet sodium ions are essential to nerves, muscles, and fluid balance in your body, and half of every grain of table salt.'],
+['Mg','Magnesium','Magnesium is a light, silvery metal that burns with a blinding white light, once used in camera flashes. It is essential to all life as the center of chlorophyll, the green molecule plants use to capture sunlight. It also strengthens lightweight car and airplane parts.'],
+['Al','Aluminium','Aluminium is the most abundant metal in Earth\'s crust, yet it was once more precious than gold because it is hard to extract. Now, lightweight and rust-proof, it makes drink cans, foil, aircraft frames and skyscrapers, and recycling it uses just five percent of the original energy.'],
+['Si','Silicon','Silicon is a metalloid and the heart of the digital age — pure silicon chips power computers and phones because it handles electricity in a controllable way. It is the second most abundant element in the ground, mostly as sand and quartz, and gives glass its transparency.'],
+['P','Phosphorus','Phosphorus is essential for DNA, bones and every cell membrane, and it glows faintly in the dark. The first element discovered by a named person, it was found in urine by an alchemist hunting gold. It makes matches and fertilizers, but white phosphorus is dangerously flammable.'],
+['S','Sulfur','Sulfur is a bright yellow solid smelling of rotten eggs, found near volcanoes and hot springs since ancient times. It is essential for proteins in your hair and muscles, hardens rubber tires, and appears in gunpowder, sulfuric acid, vitamins, and medicines.'],
+['Cl','Chlorine','Chlorine is a greenish-yellow gas and a powerful killer of bacteria, which is why it disinfects swimming pools and drinking water. In nature it mostly occurs as chloride, a partner in table salt. It also makes bleach, PVC plastic, and countless medicines, but it is a poison as a gas.'],
+['Ar','Argon','Argon is a colorless, odorless noble gas that makes up nearly one percent of the air. It is so unreactive that it fills light bulbs to keep the filament from burning out, shields welding work from oxygen, and helps preserve fragile historic documents under glass.'],
+['K','Potassium','Potassium is a soft metal that bursts into lilac flame when it touches water. In your body it works with sodium to fire every nerve impulse and keep your heart beating steadily. Bananas are famous for it, but potatoes and beans actually contain far more.'],
+['Ca','Calcium','Calcium builds your bones and teeth, makes seashells and coral, and is the fifth most abundant element in Earth\'s crust. Found mostly as limestone and chalk, it is also vital for muscle movement and blood clotting, and it gives fireworks a deep orange-red glow.'],
+['Sc','Scandium','Scandium is a soft, silvery metal once thought so rare that it was barely used. It is sprinkled into aluminium alloys to make them stronger for bicycle frames, baseball bats and aerospace parts, and scandium iodide helps make ultra-bright lamps that mimic sunlight.'],
+['Ti','Titanium','Titanium is as strong as steel but about 45 percent lighter and, amazingly, it never rusts easily. It is so compatible with the human body that hip replacements and dental implants are made from it. Most titanium goes into jet engines, spacecraft, artificial joints and bright white paint.'],
+['V','Vanadium','Vanadium is a hard, silvery metal that makes steel springs and tools tougher and more shock-resistant. Its compounds glint in vivid colors across many oxidation states, it strengthens strong steel alloys, and vanadium flow batteries may one day store electricity from solar farms for cities.'],
+['Cr','Chromium','Chromium gives stainless steel its shine and rust resistance, and it is the element behind shiny chrome plating on cars and taps. Its compounds glow red in rubies and green in emeralds, but hexavalent chromium is toxic, which inspired the story of the film Erin Brockovich.'],
+['Mn','Manganese','Manganese is an essential metal that makes steel strong and pliable — no steel means no bridges or cars. It also appears in dry-cell batteries, matches, purple glass, and deep-sea nodules. In your body it helps enzymes break down food and build bone.'],
+['Fe','Iron','Iron is the core of Earth\'s love affair with metal: the planet\'s molten core is mostly iron, and so is the hemoglobin in your blood that carries oxygen. Cheap and strong, it is forged into steel for ships and skyscrapers — though it slowly burns away in air as rust.'],
+['Co','Cobalt','Cobalt glows deep blue in glass and ceramics, a color so valued it was named after a goblin. It is vital for high-speed cutting tools and jet engines, and most cobalt today goes into lithium-ion battery cathodes. In your body it sits at the heart of vitamin B12.'],
+['Ni','Nickel','Nickel is a tough, corrosion-resistant metal that gives stainless steel its shine and stays magnetic at room temperature. It appears in coins, jewelry, guitar strings and rechargeable batteries. One theory says Earth\'s core is a huge ball of iron-nickel alloy, like many meteorites.'],
+['Cu','Copper','Copper was humanity\'s first metal, worked into tools and ornaments over 10,000 years ago. It is one of the best conductors of electricity, so wires everywhere are made of it, and it slowly turns green when exposed to damp air — like the Statue of Liberty. Your body needs tiny amounts too.'],
+['Zn','Zinc','Zinc is a bluish-white metal that protects steel from rust by sacrificial corrosion, coating nails, buckets and car bodies in a process called galvanizing. It is also a crucial part of brass and many medicines, and in your body it helps hundreds of enzymes and your immune system.'],
+['Ga','Gallium','Gallium is a soft silvery metal that melts at about 30 degrees Celsius — it would melt in the palm of your hand. It forms brilliant LEDs and low-melting alloys that replaced toxic mercury in thermometers, and it makes cool semiconductors that help power high-tech electronics.'],
+['Ge','Germanium','Germanium is a brittle, glossy metalloid that was the key material in the first transistor and still helps make fiber-optic cables and infrared optics. Some glasses stay clear because of it, and early electronics depended on it before silicon took over. It is also found in some solar cells.'],
+['As','Arsenic','Arsenic is a notorious poison, used for centuries as a weapon and once as a medicine. In the Victorian era, it was blended into green wallpaper pigments that may have harmed households. Yet arsenic also usefully hardens lead alloys used for car batteries and is vital in many semiconductors.'],
+['Se','Selenium','Selenium is a gray metalloid that conducts electricity better in light than in darkness, which made it important in the first photocopiers and still helps solar cells. It gives glass a clear anti-green tint and is essential in trace amounts for healthy thyroid function.'],
+['Br','Bromine','Bromine is one of only two elements that are liquid at room temperature, a dark red-brown liquid that gives off choking fumes. It is used in flame retardants, disinfectants and old photographic film. Some seaweeds and ocean organisms naturally produce bromine compounds, giving the sea a part of its smell.'],
+['Kr','Krypton','Krypton is a heavy noble gas that glows pale blue-white in electric discharge lamps, once used for bright camera flashes and airport runways. Its isotope krypton-86 long defined the official length of the meter, and ion thrusters using krypton can push spacecraft through deep space.'],
+['Rb','Rubidium','Rubidium is a soft, silvery-alkali metal that ignites spontaneously in air and reacts explosively with water. It was discovered from the red lines in its spectrum. Rubidium atoms are used in ultra-precise clocks, in photocells, and as the working atom in modern laser cooling and Bose-Einstein experiments.'],
+['Sr','Strontium','Strontium is a soft metal that burns brilliant crimson, giving fireworks their famous red bursts. It is used in emergency flares, glow-in-the-dark paints and some dental products. Strontium-90 is a dangerous radioactive isotope found in nuclear fallout because it mimics calcium in bones.'],
+['Y','Yttrium','Yttrium is a silvery transition metal that helps make red phosphors in old television tubes and white LEDs, strengthens high-temperature superconductors, and appears in lasers, surgical scalpels, and ceramic superconductors. It is also used in camera lenses and specialized alloys.'],
+['Zr','Zirconium','Zirconium is a shiny, corrosion-resistant metal that absorbs neutrons poorly, so it makes the tubes that hold nuclear fuel. It is hard, heat-tolerant and biocompatible, used in chemical pumps, implants, and cubic zirconia — sparkling colorless gemstones that imitate diamonds.'],
+['Nb','Niobium','Niobium is a soft, ductile metal once confused with tantalum. It makes superconducting wires for MRI scanners and particle accelerators, strengthens steel for pipelines and cars, and appears in hypoallergenic jewelry. Niobium alloys withstand extreme temperatures in rocket nozzles and jet engines.'],
+['Mo','Molybdenum','Molybdenum is a silvery metal with one of the highest melting points of all elements, used to strengthen steel for armored vehicles, aircraft and cutting tools. It is also an essential trace nutrient found in enzymes that help your body process nitrogen and other chemicals.'],
+['Tc','Technetium','Technetium was the first element made artificially and has no stable isotopes — all of it is radioactive. Its short-lived isotope technetium-99m decays gently and is injected into patients for medical imaging, making it the most widely used medical radioisotope in hospitals around the world.'],
+['Ru','Ruthenium','Ruthenium is a rare, hard platinum-group metal that toughens platinum and palladium alloys and makes them resistant to corrosion. It is used in electrical contacts, chip resistors, solar cell dyes, and hard disk drive coatings. Its fine black powder can act as a catalyst in chemical reactions.'],
+['Rh','Rhodium','Rhodium is one of the rarest and most expensive precious metals on Earth. Shiny and silvery-white, it reflects light beautifully, so it plates high-end jewelry and searchlight mirrors. Most rhodium today goes into catalytic converters that clean car exhaust by turning pollutants into harmless gases.'],
+['Pd','Palladium','Palladium is a silvery-white metal that can soak up over 900 times its own volume of hydrogen gas. It is used in catalytic converters and as a catalyst that helps make medicines and plastics. It is also used in dentistry, electronics, and water purification systems, and is a precious metal traded like gold.'],
+['Ag','Silver','Silver is the best conductor of electricity of any element, brighter than any other metal\'s luster, and long used for coins, cutlery and mirrors. It kills bacteria on contact, so bandages and water filters use it. Photography was built on silver salts that darken in light.'],
+['Cd','Cadmium','Cadmium is a soft, toxic bluish-white metal once widely used in rechargeable nickel-cadmium batteries and bright yellow, orange and red paints. Because of its toxicity, its use is restricted, yet it still appears in some solar cells and pigments and was once common in television screens.'],
+['In','Indium','Indium is such a soft, silvery metal that it can be cut with a knife. Its most famous job is as indium tin oxide, a transparent conductor that lets touchscreens and flat screens stay clear while carrying electric signals beneath your fingertip. It is otherwise quite rare.'],
+['Sn','Tin','Tin has been used since ancient times, when it was mixed with copper to make bronze. It coats the inside of food cans and joins electronics through solder. Tin cries or squeaks when bent — a strange sound called tin cry. Its compounds have long been used in glass and glazes.'],
+['Sb','Antimony','Antimony is a brittle, silvery metalloid and a very old cosmetic — ancient Egyptians used its compounds as eye makeup. Today it appears mainly in flame retardants and lead alloys in batteries, and in semiconductors. Like arsenic, its compounds are toxic and require care in handling.'],
+['Te','Tellurium','Tellurium is a rare, silvery-white metalloid that smells like garlic when it reacts with the human body. It is a key ingredient in some solar panels and rewritable DVD discs, and it adds strength to steel and copper alloys. Earth has about as much tellurium as gold.'],
+['I','Iodine','Iodine is a shiny, dark-gray solid that forms a beautiful violet vapor when heated. Your thyroid glands need it to make hormones that control your metabolism, so it is added to table salt in many countries. Its purple-brown tincture has long been used to disinfect wounds.'],
+['Xe','Xenon','Xenon is a heavy noble gas that glows bluish-white in bright lamps, used in automobile headlights and flash tubes. It makes a powerful anesthetic and is used in ion thrusters that gently accelerate spacecraft through the vacuum of space. It can also act as a coolant in reactors.'],
+['Cs','Caesium','Caesium is a soft, golden-silvery metal that is the most reactive metal in its family — it explodes violently in water. Caesium-133 atoms define the official second of time in atomic clocks of astonishing precision. It is used in photoelectric cells, drilling fluids, and atomic timekeeping worldwide.'],
+['Ba','Barium','Barium is a silvery alkaline-earth metal whose compounds color fireworks green. Patients swallow a barium sulfate milkshake before X-rays because it blocks X-rays and shows up the digestive tract. Barium also appears in drilling mud, glassmaking, and old green-colored signal flares.'],
+['La','Lanthanum','Lanthanum is the first of the lanthanide series, a soft silvery metal that tarnishes quickly in air. It improves camera lenses and telescope optics because its glass bends light strongly, helps store hydrogen in batteries, and appears in carbon arc lights used for film and theater lighting.'],
+['Ce','Cerium','Cerium is the most abundant rare-earth element, found in the sand-like mineral monazite. It polishes glass, appears in catalytic converters and self-cleaning ovens, and makes the sparks in cigarette lighters and flint tips. Cerium oxide also helps remove stains and odors.'],
+['Pr','Praseodymium','Praseodymium is a soft, silvery lanthanide whose name means green twin because of the green color of its salts. It is used to tint glass and ceramics yellow, strengthen powerful magnets, and give a greenish-yellow glow to some lights and welder\'s goggles that block glare.'],
+['Nd','Neodymium','Neodymium makes the strongest permanent magnets ever created, so powerful that small ones can lift thousands of times their own weight. These magnets drive headphones, guitar pickups, hard drives, wind turbines and electric motors, making neodymium one of the most sought-after rare-earth elements.'],
+['Pm','Promethium','Promethium is a radioactive lanthanide with no stable isotopes — it barely exists in nature, made mostly in reactors. It glows pale blue-green, and was once used in luminous paint and tiny nuclear batteries for spacecraft and pacemakers. It is one of the rarest of the rare-earth elements.'],
+['Sm','Samarium','Samarium is a silvery metal used in powerful samarium-cobalt magnets that keep working at high temperatures in spacecraft and electric motors. Its compounds absorb neutrons, so it helps control nuclear reactors, and its isotope samarium-153 is used in medicine to relieve cancer pain in bones.'],
+['Eu','Europium','Europium is the most reactive of the lanthanides and produces brilliant red and blue glow in fluorescent lamps and television screens. It is printed into Euro banknotes so they glow under ultraviolet light as an anti-counterfeit security feature. It also helps color old television tubes.'],
+['Gd','Gadolinium','Gadolinium is a silvery-white rare-earth metal that absorbs neutrons, so it is used in nuclear reactor control rods. Its compounds brighten MRI scans, letting doctors see tissues clearly. It is ferromagnetic near room temperature and absorbs neutrons so strongly that it is among the most useful elements.'],
+['Tb','Terbium','Terbium is a soft, silvery metal that glows bright green in phosphors used in screens and energy-saving lamps. It is also part of Terfenol-D, a material that changes shape in magnetic fields, used in sonar and vibrations. Terbium helps make solid-state devices and fluorescent lamps glow.'],
+['Dy','Dysprosium','Dysprosium is a silvery lanthanide that keeps powerful magnets working at high temperatures, which is why electric car motors and wind turbines need it. Its compounds also make lasers and nuclear control rods. The name means hard to get, reflecting how difficult it was to isolate.'],
+['Ho','Holmium','Holmium is a soft, silvery metal that has the strongest magnetic properties of any element. It is used in nuclear control rods and as a vivid yellow-pink coloring agent for glass and laser rods. Holmium lasers are used in medicine to break up kidney stones and treat eye conditions.'],
+['Er','Erbium','Erbium is a silvery metal that is pink in its compounds and glows pink in glass. It is used in erbium-doped fiber amplifiers that boost signals traveling through the world\'s internet cables, helping data travel thousands of kilometers, and it also gives a pink tint to some decorative glass and glazes.'],
+['Tm','Thulium','Thulium is the least abundant of the stable lanthanides, a soft, silvery-gray metal that is costly to produce. It is used in portable X-ray machines and high-power lasers, and thulium-170 shows promise in miniature medical X-ray sources. Its rarity makes it mostly a specialty element.'],
+['Yb','Ytterbium','Ytterbium is a soft, silvery lanthanide used in extremely precise atomic clocks and powerful fiber lasers for cutting and welding. Its compounds can also stress-test materials and appear in some dental alloys. Like its neighbors, it was named after Ytterby, a village in Sweden.'],
+['Lu','Lutetium','Lutetium is the last and hardest lanthanide, a silvery metal that is expensive to separate. Lutetium-based crystals power PET scanners in hospitals, and its isotope is used in targeted cancer therapy. It also appears in petroleum cracking catalysts and specialty lasers and detectors.'],
+['Hf','Hafnium','Hafnium is a shiny, silvery metal almost always found together with zirconium. It absorbs neutrons so effectively that it makes nuclear reactor control rods, and its oxide is used in computer chips as a high-k insulator. It is also used in plasma torches and superalloys for jet engines.'],
+['Ta','Tantalum','Tantalum is a rare, blue-gray metal that resists corrosion so well it is used in surgical tools and body implants like pacemaker parts. Its capacitors are vital in smartphones and laptops. It is also used in high-temperature alloys, chemical processing equipment, and superalloys for aircraft.'],
+['W','Tungsten','Tungsten has the highest melting point of any metal at about 3422 degrees Celsius and is extremely hard. It made the filaments of old light bulbs, and today it is used in cutting tools, armor-piercing projectiles, radiation shields, and the tips of ballpoint pens. Its name means heavy stone.'],
+['Re','Rhenium','Rhenium is one of the rarest elements in Earth\'s crust, with one of the highest melting points. It is added to nickel-based superalloys that form the blades of jet engines and gas turbines, allowing them to run hotter and more efficiently. It is also used in high-temperature thermocouples and catalysts.'],
+['Os','Osmium','Osmium is the densest naturally occurring element and one of the rarest, a bluish-white metal that is very hard and brittle. It is used to make durable instrument pivots, electrical contacts and fountain pen nibs, and its oxide is toxic. A lump of osmium is about twice as dense as lead.'],
+['Ir','Iridium','Iridium is the most corrosion-resistant metal known — it does not react with acids or air even at high temperatures. It is used in spark plugs, crucibles and electrical contacts, and the abundance of iridium in ancient rocks helped scientists identify the asteroid impact that ended the age of dinosaurs.'],
+['Pt','Platinum','Platinum is a dense, precious silvery-white metal prized in jewelry and laboratory equipment because it never tarnishes. It is a key catalyst in catalytic converters and in the chemical industry, and platinum compounds are used to treat some cancers. It was once more valuable than gold.'],
+['Au','Gold','Gold is a dense, soft, shiny yellow metal that never rusts or tarnishes, which is why people have treasured it for over 6,000 years. It conducts electricity extremely well, so it coats electronic connectors, and it is used in jewelry, coins, dentistry and spacecraft reflective insulation.'],
+['Hg','Mercury','Mercury is the only metal that is liquid at room temperature, a silvery liquid that beads up and rolls like water on a table. It was once common in thermometers, barometers and fluorescent lamps, but because its vapor is toxic, most uses have been phased out or replaced.'],
+['Tl','Thallium','Thallium is a soft, gray metal so toxic it was once called the poisoner\'s poison and used in rat poison. Its compounds are colorless, odorless and deadly. Today it is used in some specialized infrared detectors, high-density liquids, and as a catalyst, but handling requires extreme care.'],
+['Pb','Lead','Lead is a heavy, soft, bluish-gray metal that is easy to shape and resists corrosion. It was once common in gasoline, paint, pipes and fishing weights, but because it damages the brain and nervous system, most uses have been banned. It is still vital in car batteries and radiation shields.'],
+['Bi','Bismuth','Bismuth is a brittle, silvery-white metal whose crystals display stunning rainbow colors on their surface. It is one of the safest heavy metals and is used in stomach medicines like Pepto-Bismol, low-melting alloys, lead-free solders, and as a replacement for toxic lead in some products.'],
+['Po','Polonium','Polonium is a rare, highly radioactive metal named after the homeland of Marie Curie, who discovered it. It emits intense alpha radiation and glows blue in the dark. It was once used in antistatic devices, and because it is so toxic and rare, it is now used mainly in research and satellites.'],
+['At','Astatine','Astatine is one of the rarest naturally occurring elements on Earth — at any moment the entire planet holds less than a gram of it. It is highly radioactive, and its short half-life makes it useful in targeted cancer therapies, where its alpha particles can destroy tumor cells.'],
+['Rn','Radon','Radon is a colorless, odorless radioactive gas produced when radium decays in soil and rock. It can seep through foundations into basements and accumulate to dangerous levels, and it is the second leading cause of lung cancer after smoking. Some spas and mines contain it, and testing homes is recommended.'],
+['Fr','Francium','Francium is one of the rarest and most unstable elements in nature — only a few atoms exist on Earth at any time. It is intensely radioactive and decays within minutes. Because it is so scarce and short-lived, it has no practical uses and is studied only in specialized research laboratories.'],
+['Ra','Radium','Radium is a radioactive metal discovered by Marie and Pierre Curie that glows faintly blue in the dark. It was once painted onto watch dials and used in medicines, until its dangers became clear. Radium is used today in some cancer treatments and historical science, but its radioactivity makes it very hazardous.'],
+['Ac','Actinium','Actinium is a soft, silvery-white radioactive metal that glows pale blue in the dark. It is used in radiation therapy and as a neutron source, and its radioactive decay produces heat. Because it is so rare and radioactive, it is handled only in specialized laboratories with strict safety measures.'],
+['Th','Thorium','Thorium is a slightly radioactive metal once used in gas mantles and welding electrodes. It is three times more abundant than uranium, and scientists consider it a promising future nuclear fuel — some reactors designs run on thorium, which is hard to turn into weapons material.'],
+['Pa','Protactinium','Protactinium is a rare, silvery-gray, highly radioactive metal that is extremely toxic. It is found in tiny amounts in uranium ores and has no major industrial uses. It has been studied for its unusual magnetic and chemical behavior, but handling it requires specialized, heavily shielded laboratories.'],
+['U','Uranium','Uranium is a dense, weakly radioactive metal that fuels nuclear power plants and some naval ships and submarines. One kilogram of uranium can produce as much energy as thousands of tons of coal. It is also the parent of a long radioactive decay chain, and its isotope composition determines its uses.'],
+['Np','Neptunium','Neptunium is the first element heavier than uranium, made artificially in 1940 and named after the planet Neptune. It is radioactive and mainly produced in nuclear reactors as a byproduct. Neptunium has few uses, though it has been studied for nuclear batteries and radiation detection equipment.'],
+['Pu','Plutonium','Plutonium is a silvery radioactive metal that powered the Voyager and Curiosity spacecraft and was used in nuclear weapons. It is produced in reactors, and plutonium-238\'s steady heat makes it perfect for deep-space power sources. It is highly toxic and strictly controlled around the world.'],
+['Am','Americium','Americium is a synthetic radioactive metal named after the Americas. Its most famous use is in ionization smoke detectors, where a tiny amount of americium-241 detects smoke particles in the air. It is produced in nuclear reactors and used in industrial gauges, thickness meters and neutron sources.'],
+['Cm','Curium','Curium is a synthetic radioactive element named after Marie and Pierre Curie. It glows purple in the dark and was once used to generate power in satellites and lunar probes. Curium is produced in nuclear reactors, and its compounds are used as alpha sources in exploration instruments on Mars rovers.'],
+['Bk','Berkelium','Berkelium is a synthetic, radioactive element named after Berkeley, California, where it was first created. It is produced in tiny amounts in nuclear reactors and high-energy particle accelerators. It has no practical applications outside research, where it is used to create even heavier elements.'],
+['Cf','Californium','Californium is a radioactive synthetic element named after the state and university where it was created. It is a powerful neutron source used to start nuclear reactors, detect explosives and treat some cancers. It is extremely expensive to produce and one of the heaviest elements available in visible quantities.'],
+['Es','Einsteinium','Einsteinium is a synthetic radioactive element named after Albert Einstein. It was first discovered in fallout from the first hydrogen bomb test in 1952. It glows blue and is produced in tiny amounts in high-flux nuclear reactors; it is used only for research on heavy elements.'],
+['Fm','Fermium','Fermium is a synthetic radioactive element named after physicist Enrico Fermi. It was first identified in the fallout from the first hydrogen bomb test. Because it can only be made in minute amounts and decays quickly, it has no uses beyond scientific research into heavy element chemistry.'],
+['Md','Mendelevium','Mendelevium is a synthetic radioactive element named after Dmitri Mendeleev, creator of the periodic table. It was first created in 1955 by bombarding einsteinium with alpha particles. It is produced one atom at a time in particle accelerators and exists only briefly for research.'],
+['No','Nobelium','Nobelium is a synthetic radioactive element named after Alfred Nobel, founder of the Nobel Prizes. It is produced in tiny amounts in particle accelerators by bombarding lighter elements. It has only been studied in minute quantities and has no practical applications beyond scientific research.'],
+['Lr','Lawrencium','Lawrencium is a synthetic radioactive element named after Ernest Lawrence, inventor of the cyclotron. It is the last element in the actinide series and was created one atom at a time in accelerators. It is highly radioactive and exists only for moments, with no practical uses outside pure research.'],
+['Rf','Rutherfordium','Rutherfordium is a synthetic, highly radioactive element named after Ernest Rutherford, the father of nuclear physics. It was first made in the 1960s by colliding lighter atoms in accelerators. It exists for mere seconds; scientists study its chemistry using single atoms in specialized labs.'],
+['Db','Dubnium','Dubnium is a synthetic, radioactive superheavy element named after Dubna, Russia, home of a major nuclear research laboratory. It was created by bombarding berkelium or californium targets with heavy ions. It exists only for seconds and has no uses beyond basic research.'],
+['Sg','Seaborgium','Seaborgium is a synthetic, radioactive element named after Glenn Seaborg. It was the first element named after a living person. Produced one atom at a time in accelerators, it becomes the first superheavy element whose chemistry resembles tungsten, helping scientists understand periodic trends.'],
+['Bh','Bohrium','Bohrium is a synthetic radioactive element named after Niels Bohr, the Danish physicist who explained the structure of atoms. It is produced in particle accelerators by fusing heavy nuclei, exists for seconds at most, and its chemistry is studied atom-by-atom; it has no practical applications.'],
+['Hs','Hassium','Hassium is a synthetic radioactive element named after the German state of Hesse. Only a few atoms have ever been made, in accelerators colliding lead and iron nuclei. Its chemistry is studied using atom-at-a-time techniques, and it is believed to behave like its lighter cousin osmium.'],
+['Mt','Meitnerium','Meitnerium is a synthetic, extremely radioactive element named after Lise Meitner, a pioneer of nuclear physics. It was created in 1982 by bombarding bismuth with iron nuclei in an accelerator. Only a few atoms have been produced; it decays in seconds and has no practical uses.'],
+['Ds','Darmstadtium','Darmstadtium is a synthetic superheavy element named after the city of Darmstadt, Germany, where it was created at the GSI accelerator. Only a handful of atoms have ever been made, each existing for less than a second. It is studied purely for scientific understanding of heavy elements.'],
+['Rg','Roentgenium','Roentgenium is a synthetic superheavy element named after Wilhelm Röntgen, discoverer of X-rays. It was first created in 1994 by bombarding bismuth with nickel nuclei. Only a few atoms have been observed, and it decays within seconds, so it has no uses outside fundamental research.'],
+['Cn','Copernicium','Copernicium is a synthetic, radioactive element named after astronomer Nicolaus Copernicus. It is predicted to be a volatile, mercury-like metal. Only a few atoms have been produced in accelerators since 1996, and it decays quickly; it has no applications beyond research on the periodic table\'s edge.'],
+['Nh','Nihonium','Nihonium is the first element discovered in Japan, named after Nihon, a Japanese name for the country. It was created by bombarding bismuth with zinc ions at the RIKEN institute. Only a few atoms have been made, decaying in under a second, and it exists purely for research.'],
+['Fl','Flerovium','Flerovium is a synthetic superheavy element named after Georgy Flyorov, founder of the Dubna laboratory. It is predicted to behave unusually — possibly like a noble gas — despite being a heavy metal. Only a handful of atoms have been made in accelerators, and it decays within seconds.'],
+['Mc','Moscovium','Moscovium is a synthetic radioactive element named after the Moscow region of Russia, where the Dubna laboratory is located. It is made by colliding americium targets with calcium ions in accelerators. Only a few atoms have been created, and it decays rapidly; its uses are purely scientific.'],
+['Lv','Livermorium','Livermorium is a synthetic superheavy element named after Lawrence Livermore National Laboratory in California. It was first made in 2000 by bombarding curium with calcium ions. It is highly radioactive, with only a few atoms ever produced, and exists only for scientific study.'],
+['Ts','Tennessine','Tennessine is a synthetic superheavy element named after Tennessee, home of Oak Ridge National Laboratory. It was first created in 2010 by an international team bombarding berkelium with calcium. It is extremely radioactive and short-lived, and only a few dozen atoms have ever been made.'],
+['Og','Oganesson','Oganesson is the heaviest element known, named after physicist Yuri Oganessian. It closes the seventh row of the periodic table. Only a few atoms have been made, and it is predicted to be a solid — maybe even not noble — despite sitting under the noble gases.'],
+];
+
+const COMPOUNDS = [
+ {name:'Water', formula:'H₂O', recipe:{0:2,7:1}, fact:'Covers 71 percent of Earth surface and about 60 percent of your body.'},
+ {name:'Carbon Dioxide', formula:'CO₂', recipe:{5:1,7:2}, fact:'Plants breathe it in; you breathe it out.'},
+ {name:'Methane', formula:'CH₄', recipe:{5:1,0:4}, fact:'The main component of natural gas — and of cow burps!'},
+ {name:'Ammonia', formula:'NH₃', recipe:{6:1,0:3}, fact:'Essential for fertilizers that feed the world.'},
+ {name:'Table Salt', formula:'NaCl', recipe:{10:1,16:1}, fact:'Sodium chloride — seasoning and food preservation for millennia.'},
+ {name:'Hydrogen Peroxide', formula:'H₂O₂', recipe:{0:2,7:2}, fact:'Used to disinfect wounds and bleach hair.'},
+ {name:'Ethanol', formula:'C₂H₆O', recipe:{5:2,0:6,7:1}, fact:'The alcohol in drinks, hand sanitizer, and fuel.'},
+ {name:'Glucose', formula:'C₆H₁₂O₆', recipe:{5:6,0:12,7:6}, fact:'Your cells main fuel — made by plants from sunlight.'},
+ {name:'Baking Soda', formula:'NaHCO₃', recipe:{10:1,0:1,5:1,7:3}, fact:'Makes cakes rise and neutralizes stomach acid.'},
+ {name:'Sugar', formula:'C₁₂H₂₂O₁₁', recipe:{5:12,0:22,7:11}, fact:'Table sugar — energy stored by plants.'},
+ {name:'Rust', formula:'Fe₂O₃', recipe:{25:2,7:3}, fact:'Iron + oxygen + water = rust. Paint and oil stop it.'},
+ {name:'Steel', formula:'FeC', recipe:{25:1,5:1}, fact:'A pinch of carbon turns iron into steel — the backbone of civilization.'}
+];
+
+const REACTIONS = [
+ {name:'Hydrogen Combustion', eq:'4H + 2O → 2 H₂O', inA:{0:4,7:2}, inC:{}, outA:{}, outC:{0:2}, fact:'Rocket fuel! Hydrogen + oxygen powered the Space Shuttle.'},
+ {name:'Photosynthesis', eq:'6 CO₂ + 6 H₂O → C₆H₁₂O₆ + 6 O₂', inA:{}, inC:{1:6,0:6}, outA:{7:12}, outC:{7:1}, fact:'Plants turn sunlight, water and air into food — and release the oxygen you breathe.'},
+ {name:'Rusting Iron', eq:'4 Fe + 6 O → 2 Fe₂O₃', inA:{25:4,7:6}, inC:{}, outA:{}, outC:{10:2}, fact:'Iron slowly burns in air — that is rust. It weakens bridges and cars.'},
+ {name:'Baking Soda Volcano', eq:'NaHCO₃ + 2H → CO₂ + H₂O + Na', inA:{0:2}, inC:{8:1}, outA:{10:1}, outC:{1:1,0:1}, fact:'This fizzing is why baking soda makes cakes rise — CO₂ bubbles!'},
+ {name:'Steel Forging', eq:'2 Fe + 2 C → 2 Steel', inA:{25:2,5:2}, inC:{}, outA:{}, outC:{11:2}, fact:'Steel built our skyscrapers, ships, and railways.'}
+];
+
+const UPGRADES = [
+ {id:'tapPower', icon:'👆', name:'Tap Power', short:l => '+' + l + ' atom' + (l === 1 ? '' : 's') + ' per tap', max:100, base:10, growth:1.45},
+ {id:'tapLuck', icon:'🍀', name:'Tap Luck', short:l => (l * 0.5).toFixed(1) + '% lucky tap → random element', max:100, base:150, growth:1.8},
+ {id:'mergeLuck', icon:'✨', name:'Merge Luck', short:l => (l * 0.5).toFixed(1) + '% merges skip an element', max:100, base:200, growth:1.8},
+ {id:'autoTap', icon:'🤖', name:'Auto-Tap Bot', short:l => '+' + tri(l) + ' H atoms / second', max:25, base:50, growth:1.6},
+ {id:'autoMerge', icon:'⚙️', name:'Auto-Merger', short:l => tri(l) + ' auto-merge' + (tri(l) === 1 ? '' : 's') + ' / 1.5s', max:10, base:300, growth:1.7},
+ {id:'autoCollect', icon:'🧲', name:'Atom Magnet', short:l => l >= 1 ? (l * 0.8).toFixed(1) + '% pull on each atom every 0.4s' : 'Off — atoms stay on the field', max:25, base:400, growth:1.4},
+ {id:'sellEff', icon:'📈', name:'Market Trader', short:l => '×' + effMult(l).toFixed(2) + ' sale value', max:10, base:600, growth:1.8},
+ {id:'plantEff', icon:'🏭', name:'Plant Efficiency', short:l => '×' + effMult(l).toFixed(2) + ' compound value', max:10, base:800, growth:1.8},
+ {id:'reactorEff', icon:'⚗️', name:'Reactor Efficiency', short:l => '×' + effMult(l).toFixed(2) + ' reaction bonus', max:10, base:1200, growth:1.8}
+];
+
+const CATS = [
+ ['Alkali metals','#ff8787'],['Alkaline earth','#ffb066'],['Transition metals','#ffd43b'],
+ ['Post-transition','#8ce99a'],['Metalloids','#63e6be'],['Nonmetals','#74c0fc'],
+ ['Halogens','#b197fc'],['Noble gases','#ced4da'],['Lanthanides','#faa2c1'],['Actinides','#eebefa']
+];
+function catColor(n){
+  if([3,11,19,37,55,87].includes(n))return CATS[0][1];
+  if([4,12,20,38,56,88].includes(n))return CATS[1][1];
+  if((n>=21&&n<=30)||(n>=39&&n<=48)||(n>=72&&n<=80)||(n>=104&&n<=112))return CATS[2][1];
+  if([13,49,50,51,81,82,83,113,114,115,116].includes(n))return CATS[3][1];
+  if([5,14,32,33,52,84].includes(n))return CATS[4][1];
+  if([1,6,7,8,15,16,34].includes(n))return CATS[5][1];
+  if([9,17,35,53,85,117].includes(n))return CATS[6][1];
+  if([2,10,18,36,54,86,118].includes(n))return CATS[7][1];
+  if(n>=57&&n<=71)return CATS[8][1];
+  if(n>=89&&n<=103)return CATS[9][1];
+  return '#868e96';
+}
+
+/* ================= STATE ================= */
+const KEY = 'elemantra_v1';
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+const DEF = () => ({
+  essence:0, inv:{}, field:[], discovered:[], compounds:{}, compoundSeen:{}, compoundCrafted:{}, plantBatch:{},
+  reactions:{}, reactionSeen:{},
+  currency:'USD',
+  tokens:0, noAds:false, boostUntil:0, genLevel:0, tokensBought:0, dayGift:'', genAcc:0, groupBonus:{},
+  zonesUnlocked:[], zoneDone:{}, zoneAtoms:{}, mergeAllUnlocked:false,
+  upg:{tapPower:0,tapLuck:0,mergeLuck:0,autoTap:0,autoMerge:0,autoCollect:0,sellEff:0,plantEff:0,reactorEff:0},
+  stats:{taps:0,merges:0,earned:0,crafted:0,reacted:0},
+  sound:true, last:Date.now()
+});
+function load(){ try{ const d=store.get(KEY); return d?JSON.parse(d):null; }catch(e){ return null; } }
+let S = load() || DEF();
+if(!S.upg) S = DEF();
+if(!S.currency) S.currency = 'USD';
+if(typeof S.upg.sellEff !== 'number') S.upg.sellEff = 0;
+if(typeof S.tokens !== 'number') S.tokens = 0;
+if(typeof S.genLevel !== 'number') S.genLevel = 0;
+if(typeof S.boostUntil !== 'number') S.boostUntil = 0;
+if(typeof S.tokensBought !== 'number') S.tokensBought = 0;
+if(typeof S.genAcc !== 'number') S.genAcc = 0;
+if(S.noAds === undefined) S.noAds = false;
+if(!S.dayGift) S.dayGift = '';
+if(!S.groupBonus) S.groupBonus = {};
+if(!Array.isArray(S.zonesUnlocked)) S.zonesUnlocked = [];
+if(!S.zoneDone || typeof S.zoneDone !== 'object') S.zoneDone = {};
+if(!S.zoneAtoms || typeof S.zoneAtoms !== 'object') S.zoneAtoms = {};
+if(typeof S.mergeAllUnlocked !== 'boolean') S.mergeAllUnlocked = false;
+if(!S.compoundCrafted || typeof S.compoundCrafted !== 'object') S.compoundCrafted = {};
+if(!S.plantBatch || typeof S.plantBatch !== 'object') S.plantBatch = {};
+function save(){
+  S.last = Date.now();
+  const clean = Object.assign({}, S);
+  clean.field = S.field.map(a => ({ el: a.el, id: a.id, x: a.x, y: a.y, vx: a.vx, vy: a.vy }));
+  clean.zoneAtoms = {};
+  for(const k in (S.zoneAtoms || {})){
+    clean.zoneAtoms[k] = S.zoneAtoms[k].map(a => ({ el: a.el, id: a.id, x: a.x, y: a.y, vx: a.vx, vy: a.vy }));
+  }
+  store.set(KEY, JSON.stringify(clean));
+}
+
+/* ================= HELPERS ================= */
+const SUF = ['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','UD','DD','TD','QaD','QiD','SxD','SpD','OcD','NoD','Vg','UVg','DVg','TVg','QaVg','QiVg','SxVg','SpVg','OcVg','NoVg','Tg'];
+function fmt(n){
+  if(n < 1000) return Math.floor(n).toString();
+  const e = Math.floor(Math.log10(n)/3);
+  if(e >= SUF.length) return n.toExponential(2);
+  return (n/Math.pow(10,e*3)).toFixed(2).replace(/\.?0+$/,'') + SUF[e];
+}
+/* ---------- CURRENCY (prices are in USD, shown in the user's chosen money) ---------- */
+const CURRENCIES = [
+  {c:'USD', s:'$',   r:1,       f:'🇺🇸', n:'US Dollar'},
+  {c:'EUR', s:'€',   r:0.93,    f:'🇪🇺', n:'Euro'},
+  {c:'GBP', s:'£',   r:0.77,    f:'🇬🇧', n:'British Pound'},
+  {c:'PKR', s:'₨',   r:278,     f:'🇵🇰', n:'Pakistani Rupee'},
+  {c:'INR', s:'₹',   r:88,      f:'🇮🇳', n:'Indian Rupee'},
+  {c:'AED', s:'د.إ', r:3.67,    f:'🇦🇪', n:'UAE Dirham'},
+  {c:'SAR', s:'﷼',   r:3.75,    f:'🇸🇦', n:'Saudi Riyal'},
+  {c:'BDT', s:'৳',   r:122,     f:'🇧🇩', n:'Bangladeshi Taka'},
+  {c:'JPY', s:'¥',   r:157,     f:'🇯🇵', n:'Japanese Yen'},
+  {c:'CNY', s:'¥',   r:7.1,     f:'🇨🇳', n:'Chinese Yuan'},
+  {c:'IDR', s:'Rp',  r:16600,   f:'🇮🇩', n:'Indonesian Rupiah'},
+  {c:'TRY', s:'₺',   r:41,      f:'🇹🇷', n:'Turkish Lira'},
+  {c:'NGN', s:'₦',   r:1430,    f:'🇳🇬', n:'Nigerian Naira'},
+  {c:'ZAR', s:'R',   r:17.2,    f:'🇿🇦', n:'South African Rand'},
+  {c:'AUD', s:'A$',  r:1.53,    f:'🇦🇺', n:'Australian Dollar'},
+  {c:'CAD', s:'C$',  r:1.39,    f:'🇨🇦', n:'Canadian Dollar'}
+];
+function curInfo(){
+  const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+  for(const l of list){
+    const m = String(l).toUpperCase().split(/[-_]/)[0];
+    const c = CURRENCIES.find(x => x.c === m);
+    if(c) return c;
+  }
+  return CURRENCIES[0];
+}
+function curCode(){
+  if(S.currency === 'AUTO') return curInfo().c;
+  return CURRENCIES.some(x => x.c === S.currency) ? S.currency : 'USD';
+}
+function curObj(){ return CURRENCIES.find(x => x.c === curCode()) || CURRENCIES[0]; }
+function niceBig(v){ // round large money values for a clean display
+  if(v >= 1000) return Math.round(v / Math.pow(10, Math.floor(Math.log10(v)) - 2)) * Math.pow(10, Math.floor(Math.log10(v)) - 2);
+  if(v >= 100) return Math.round(v);
+  if(v >= 10) return Math.round(v * 10) / 10;
+  return Math.round(v * 100) / 100;
+}
+function money(usd, decimals){
+  const c = curObj();
+  const v = usd * c.r;
+  if(v >= 1e33 || v !== v) return c.s + v.toExponential(2);
+  if(v >= 1e6) return c.s + fmt(v);
+  const big = v >= 1000;
+  let r = big ? niceBig(v) : Math.round(v * 100) / 100;
+  let str;
+  if(typeof decimals === 'number') str = r.toFixed(decimals);
+  else if(r >= 1000) str = r.toLocaleString('en-US');
+  else str = r.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  return c.s + str;
+}
+/* fixed element prices: Hydrogen $1, Helium $2, Lithium $4 … doubling each step */
+/* Prices: H = $1, He = $2, Li = $4.20, Be = $9.26 … the step ratio starts at ×2 and grows ×1.05 every element. */
+const _elPrices = [1];
+function elPrice(i){
+  while(_elPrices.length <= i){
+    const k = _elPrices.length;   // index k: price = prev × (2 × 1.05^(k-1))
+    _elPrices.push(_elPrices[k-1] * (2 * Math.pow(1.05, k-1)));
+  }
+  return _elPrices[i];
+}
+const MERGE_BONUS = 0.25;                        // every merge also pays +25% of the new element's price
+const mergeBonusOf = r => elPrice(r) * MERGE_BONUS;
+const tri = l => l * (l + 1) / 2;                 // 1, 3, 6, 10, 15… each level adds more than the last
+function effMult(lvl){ return 1 + 0.25 * lvl + 0.05 * lvl * lvl; }   // ×1.30, ×1.70, ×2.20 …
+function sellValue(i){ return elPrice(i) * effMult(S.upg.sellEff || 0) * (boostActive() ? 2 : 1); }
+function compVal(c){
+  let s = 0;
+  for(const k in c.recipe) s += c.recipe[k] * elPrice(+k);
+  return Math.round(s * 8 * effMult(S.upg.plantEff || 0));
+}
+const plantUnlocked = () => S.discovered.length >= 10;
+const reactorUnlocked = () => S.discovered.length >= 30 && S.stats.crafted >= 5;
+
+const $ = id => document.getElementById(id);
+const fieldEl=$('field'), atomsEl=$('atoms'), fxEl=$('fx'), coreEl=$('core'),
+      sellZone=$('sellZone'), mergeZone=$('mergeZone'),
+      hintEl=$('hint'), invSheet=$('invSheet'), invHandle=$('invHandle'), invList=$('invList'), invTotal=$('invTotal'),
+      moneyEl=$('money'), discEl=$('discCount'), toastEl=$('toast'),
+      highestEl=$('highestElement'), modal=$('modal'), modalTitle=$('modalTitle'), modalBody=$('modalBody'),
+      modalSub=$('modalSub'), modalBtn=$('modalBtn');
+
+/* ================= SOUND ================= */
+let AC = null;
+function tone(f, t, type, vol, when){
+  if(!S.sound) return;
+  try{
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if(AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    const start = AC.currentTime + (when || 0);
+    g.gain.setValueAtTime(vol || 0.12, start);
+    g.gain.exponentialRampToValueAtTime(0.001, start + (t || 0.08));
+    o.connect(g); g.connect(AC.destination);
+    o.start(start); o.stop(start + (t || 0.08) + 0.03);
+  }catch(e){}
+}
+function sfx(kind){
+  if(kind==='tap') tone(520,0.06,'sine',0.10);
+  else if(kind==='merge'){ tone(440,0.08); tone(660,0.10,'sine',0.11,0.06); }
+  else if(kind==='sell') tone(880,0.07,'triangle',0.11);
+  else if(kind==='buy'){ tone(523,0.08); tone(784,0.10,'sine',0.11,0.07); }
+  else if(kind==='discover'){ [523,659,784,1047].forEach((f,i)=>tone(f,0.13,'sine',0.11,i*0.08)); }
+  else if(kind==='craft') tone(392,0.10,'triangle',0.11);
+  else if(kind==='react'){ tone(330,0.15,'sawtooth',0.05); tone(495,0.15,'sawtooth',0.05,0.10); }
+}
+
+/* ================= UI: TOAST / MODAL / FX ================= */
+let toastTimer = null;
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toastEl.classList.remove('show'), 2600);
+}
+const factQueue = [];
+function showFact(title, body, sub){
+  factQueue.push([title, body, sub]);
+  if(!modal.classList.contains('show')) nextFact();
+}
+function nextFact(){
+  const f = factQueue.shift();
+  if(!f) return;
+  modalTitle.textContent = f[0];
+  modalBody.textContent = f[1];
+  modalSub.textContent = f[2] || '';
+  modalBtn.textContent = 'Continue';
+  modal.classList.add('show');
+  sfx('discover');
+}
+function closeModal(){
+  modal.classList.remove('show');
+  if(factQueue.length) setTimeout(nextFact, 250);
+}
+modalBtn.addEventListener('click', closeModal);
+modal.addEventListener('pointerdown', e => { if(e.target === modal) closeModal(); });
+
+function floater(txt, x, y){
+  const f = document.createElement('div');
+  f.className = 'floater'; f.textContent = txt;
+  f.style.left = x + 'px'; f.style.top = y + 'px';
+  fxEl.appendChild(f);
+  setTimeout(()=>f.remove(), 1000);
+}
+function burst(x, y){
+  for(let i=0;i<6;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const ang = Math.random()*Math.PI*2, d = 30 + Math.random()*42;
+    p.style.left = x + 'px'; p.style.top = y + 'px';
+    p.style.setProperty('--dx', Math.cos(ang)*d + 'px');
+    p.style.setProperty('--dy', Math.sin(ang)*d + 'px');
+    fxEl.appendChild(p);
+    setTimeout(()=>p.remove(), 650);
+  }
+}
+
+/* ================= ATOM VISUALS ================= */
+function atomStyle(el){
+  const col = catColor(el + 1);
+  return 'background:radial-gradient(circle at 32% 28%, #ffffff 0%, ' + col + ' 42%, ' + col + ' 72%, rgba(0,0,0,.22) 130%);' +
+         'box-shadow:inset -3px -5px 8px rgba(0,0,0,.18), inset 3px 4px 8px rgba(255,255,255,.65), 0 3px 8px rgba(20,48,74,.30);';
+}
+function atomInner(el){
+  return '<span class="an">' + (el + 1) + '</span><span class="sym">' + ELEMENTS[el][0] + '</span>';
+}
+function orbitSVG(){
+  return '<svg class="orb" viewBox="0 0 56 56" aria-hidden="true">' +
+    '<ellipse cx="28" cy="28" rx="26" ry="10.5"/>' +
+    '<ellipse cx="28" cy="28" rx="26" ry="10.5" transform="rotate(60 28 28)"/>' +
+    '<ellipse cx="28" cy="28" rx="26" ry="10.5" transform="rotate(120 28 28)"/>' +
+    '<circle class="e" cx="54" cy="28" r="2.3">' +
+      '<animateTransform attributeName="transform" type="rotate" from="0 28 28" to="360 28 28" dur="3.2s" repeatCount="indefinite"/>' +
+    '</circle>' +
+    '<circle class="e" cx="54" cy="28" r="2">' +
+      '<animateTransform attributeName="transform" type="rotate" from="120 28 28" to="-240 28 28" dur="4.6s" repeatCount="indefinite"/>' +
+    '</circle>' +
+  '</svg>';
+}
+function makeAtomNode(el, id){
+  const d = document.createElement('div');
+  d.className = 'atom';
+  d.dataset.id = id;
+  d.innerHTML = orbitSVG() + '<span class="nuc" style="' + atomStyle(el) + '">' + atomInner(el) + '</span>';
+  return d;
+}
+
+/* ================= GAME LOGIC ================= */
+function addToInv(el, n){
+  S.inv[el] = (S.inv[el] || 0) + (n || 1);
+}
+/* ---- FIELD (floating atoms, drag to merge / sell) ---- */
+let fieldSys = false; // physics loop running?
+let zoneOpen = null;   // id of the group zone currently open (null = lab)
+function curField(){ return zoneOpen ? (S.zoneAtoms[zoneOpen] || (S.zoneAtoms[zoneOpen] = [])) : S.field; }
+function curEl(){ return zoneOpen ? $('zoneAtoms') : atomsEl; }
+function atomNodeEl(id){
+  let n = atomsEl.querySelector('[data-id="' + id + '"]');
+  if(n) return n;
+  return $('zoneAtoms').querySelector('[data-id="' + id + '"]');
+}
+function fieldW(){ return fieldEl.clientWidth; }
+function fieldH(){ return fieldEl.clientHeight; }
+const ATOM = 56;
+const FIELD_CAP = 50;   // maximum floating atoms in each play space
+function keepInField(a){
+  a.x = Math.min(Math.max(a.x, 2), fieldW() - ATOM - 2);
+  a.y = Math.min(Math.max(a.y, 2), fieldH() - ATOM - 2);
+}
+function startFieldSys(){
+  if(fieldSys) return;
+  fieldSys = true;
+  requestAnimationFrame(fieldTick);
+}
+function fieldTick(){
+  const w = fieldW(), h = fieldH();
+  const arr = curField();
+  if(!arr.length){ fieldSys = false; return; }
+  for(const a of arr){
+    if(a.drag || a.el === undefined) continue;
+    if(w < 10 || h < 10) continue;
+    const maxX = w - ATOM - 2, maxY = h - ATOM - 2;
+    if(a.x === undefined || a.x > maxX || a.y > maxY || a.x < 0 || a.y < 0){
+      a.x = Math.min(Math.max((a.x !== undefined ? a.x : Math.random()*maxX), 2), Math.max(2, maxX));
+      a.y = Math.min(Math.max((a.y !== undefined ? a.y : Math.random()*maxY), 2), Math.max(2, maxY));
+    }
+    a.x += a.vx; a.y += a.vy;
+    if(a.x < 2){ a.x = 2; a.vx = Math.abs(a.vx); }
+    if(a.x > maxX){ a.x = maxX; a.vx = -Math.abs(a.vx); }
+    if(a.y < 2){ a.y = 2; a.vy = Math.abs(a.vy); }
+    if(a.y > maxY){ a.y = maxY; a.vy = -Math.abs(a.vy); }
+    if((a.phase = (a.phase || Math.random()*6.28) + 0.045) > 6.28) a.phase -= 6.28;
+    const node = a.node || (a.node = atomNodeEl(a.id));
+    if(node){ node.style.left = a.x + 'px'; node.style.top = (a.y + Math.sin(a.phase)*5) + 'px'; }
+  }
+  requestAnimationFrame(fieldTick);
+}
+function normalizeAtom(a){
+  if(typeof a.x !== 'number') a.x = 2 + Math.random() * Math.max(4, fieldW() - ATOM - 4);
+  if(typeof a.y !== 'number') a.y = 2 + Math.random() * Math.max(4, fieldH() - ATOM - 4);
+  if(typeof a.vx !== 'number') a.vx = (Math.random() - 0.5) * 0.9;
+  if(typeof a.vy !== 'number') a.vy = (Math.random() - 0.5) * 0.9;
+  if(typeof a.phase !== 'number') a.phase = Math.random() * 6.28;
+}
+function spawnAtom(el){
+  const arr = curField();
+  if(arr.length >= fieldCap()){ addToInv(el); renderInv(); return; }
+  const w = fieldW(), h = fieldH();
+  const a = {
+    el: el, id: Math.random().toString(36).slice(2),
+    x: 2 + Math.random() * Math.max(4, w - ATOM - 4),
+    y: 2 + Math.random() * Math.max(4, h - ATOM - 4),
+    vx: (Math.random() - 0.5) * 0.9, vy: (Math.random() - 0.5) * 0.9,
+    phase: Math.random() * 6.28, node: null
+  };
+  const d = makeAtomNode(el, a.id);
+  d.style.animationDelay = '0s, ' + (Math.random()*2) + 's';
+  a.node = d;
+  bindDrag(d, a);
+  curEl().appendChild(d);
+  arr.push(a);
+  updateHint();
+  if(zoneOpen) updateZoneHead();
+  startFieldSys();
+  return a;
+}
+function spawnFresh(el){
+  if(curField().length >= fieldCap()){ addToInv(el); renderInv(); return null; }
+  const a = spawnAtom(el);
+  if(!a) return null;
+  a.vx = (Math.random() - 0.5) * 0.7; a.vy = (Math.random() - 0.5) * 0.7;
+  if(a.node) a.node.classList.add('fresh');
+  setTimeout(() => { if(a.node) a.node.classList.remove('fresh'); }, 700);
+  return a;
+}
+function removeAtom(a){
+  const arr = curField();
+  let idx = arr.indexOf(a);
+  if(idx < 0){ idx = S.field.indexOf(a); if(idx >= 0) S.field.splice(idx, 1); }
+  else arr.splice(idx, 1);
+  if(a.node){ a.node.remove(); a.node = null; }
+  if(zoneOpen) updateZoneHead();
+}
+function collectAtom(id){
+  let a = curField().find(x => x.id === id);
+  if(!a && zoneOpen) a = S.field.find(x => x.id === id);
+  if(!a || a.drag) return;
+  removeAtom(a);
+  addToInv(a.el);
+  sfx('tap');
+  renderInv(); updateHint(); save();
+}
+function atomCenter(a){
+  const f = fieldEl.getBoundingClientRect(), n = a.node ? a.node.getBoundingClientRect() : null;
+  if(n) return { x: n.left - f.left + n.width/2, y: n.top - f.top + n.height/2 };
+  return { x: a.x + ATOM/2, y: a.y + ATOM/2 };
+}
+function sellGain(el, n){ return sellValue(el) * (n || 1); }
+
+/* ---- DRAG: drag an atom onto a twin → merge. Drop on the 💵 bin → sell. ---- */
+let drag = null, lastDragEnd = 0, overSell = false;
+function bindDrag(node, a){
+  node.addEventListener('pointerdown', e => {
+    if(drag) return;
+    e.preventDefault(); e.stopPropagation();
+    try{ node.setPointerCapture(e.pointerId); }catch(err){}
+    const r = node.getBoundingClientRect();
+    node.style.animation = 'none';
+    node.classList.add('drag');
+    drag = { a: a, pid: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false, target: null, overSell: false };
+    a.drag = true;
+    if(navigator.vibrate) navigator.vibrate(6);
+  });
+  node.addEventListener('pointermove', e => {
+    if(!drag || drag.a !== a || drag.pid !== e.pointerId) return;
+    e.preventDefault();
+    const f = fieldEl.getBoundingClientRect();
+    const cxp = e.clientX - f.left, cyp = e.clientY - f.top;
+    if(!drag.moved){
+      if(Math.hypot(cxp - (a.x + drag.ox), cyp - (a.y + drag.oy)) < 7) return;
+      drag.moved = true;
+      sfx('tap');
+    }
+    a.x = cxp - drag.ox; a.y = cyp - drag.oy;
+    keepInField(a);
+    node.style.left = a.x + 'px'; node.style.top = a.y + 'px';
+    /* hover target = nearest identical twin */
+    let best = null, bd = 70;
+    const cx = a.x + ATOM/2, cy = a.y + ATOM/2;
+    for(const o of curField()){
+      if(o === a || o.el !== a.el || o.drag) continue;
+      const d = Math.hypot(cx - (o.x + ATOM/2), cy - (o.y + ATOM/2));
+      if(d < bd){ bd = d; best = o; }
+    }
+    if(best !== drag.target){
+      if(drag.target && drag.target.node) drag.target.node.classList.remove('target');
+      drag.target = best;
+      if(best && best.node) best.node.classList.add('target');
+    }
+    /* hover sell bin (lab only — the bin is hidden inside zones) */
+    if(!zoneOpen){
+      const r = node.getBoundingClientRect();
+      const sz = sellZone.getBoundingClientRect();
+      const ncx = r.left + r.width/2, ncy = r.top + r.height/2;
+      const scx = sz.left + sz.width/2, scy = sz.top + sz.height/2;
+      const over = Math.hypot(ncx - scx, ncy - scy) < sz.width * 0.85;
+      if(over !== drag.overSell){
+        drag.overSell = over;
+        sellZone.classList.toggle('hot', over);
+      }
+    }
+  });
+  const end = e => {
+    if(!drag || drag.a !== a || drag.pid !== e.pointerId) return;
+    const g = drag; drag = null;
+    a.drag = false;
+    node.classList.remove('drag');
+    sellZone.classList.remove('hot');
+    if(g.target && g.target.node) g.target.node.classList.remove('target');
+    lastDragEnd = Date.now();
+    if(!g.moved){ collectAtom(a.id); return; }   // plain tap = collect
+    if(g.overSell && !zoneOpen && S.field.indexOf(a) >= 0){
+      const gain = sellGain(a.el);
+      removeAtom(a);
+      S.essence += gain; S.stats.earned += gain;
+      const c = atomCenter(a);
+      floater('+' + money(gain), c.x - 20, Math.max(4, c.y - 20));
+      burst(c.x, c.y);
+      sfx('sell');
+      renderInv(); renderHeader(); updateHint(); save();
+      return;
+    }
+    if(g.target && curField().indexOf(a) >= 0 && curField().indexOf(g.target) >= 0){
+      const t = g.target;
+      removeAtom(a); removeAtom(t);
+      let r = a.el + 1;
+      if(S.upg.mergeLuck > 0 && Math.random() < S.upg.mergeLuck * 0.005) r = Math.min(117, a.el + 2);
+      const c = atomCenter(t);
+      const fresh = spawnFresh(r);
+      const bonus = mergeBonusOf(r);
+      S.essence += bonus; S.stats.earned += bonus;
+      S.stats.merges++;
+      discover(r);
+      sfx('merge');
+      floater(ELEMENTS[r][0] + (r !== a.el + 1 ? ' ✨' : '') , c.x - 12, Math.max(4, c.y - 26));
+      floater('+' + money(bonus), c.x - 12, Math.max(4, c.y + 2));
+      burst(c.x, c.y);
+      renderInv(); renderHeader(); updateHint(); save();
+      return;
+    }
+    save(); // dropped somewhere else — stays where it lands
+  };
+  node.addEventListener('pointerup', end);
+  node.addEventListener('pointercancel', end);
+}
+function doMergePair(i){                    // merges ONE pair from inventory; returns result index or -1
+  if((S.inv[i] || 0) < 2 || i >= 117) return -1;
+  S.inv[i] -= 2;
+  if(S.inv[i] === 0) delete S.inv[i];
+  let r = i + 1;
+  if(S.upg.mergeLuck > 0 && Math.random() < S.upg.mergeLuck * 0.005) r = Math.min(117, i + 2);
+  addToInv(r);
+  const bonus = mergeBonusOf(r);
+  S.essence += bonus; S.stats.earned += bonus;
+  S.stats.merges++;
+  discover(r);
+  return r;
+}
+function mergeEl(i){                         // single pair (used by Auto-Merger)
+  const r = doMergePair(i);
+  if(r < 0) return;
+  sfx('merge');
+  renderInv(); renderHeader(); save();
+}
+function mergeAllPairs(i){                   // inventory tile: exactly ONE pair per tap
+  if((S.inv[i] || 0) < 2 || i >= 117) return;
+  const r = doMergePair(i);
+  if(r < 0) return;
+  sfx('merge');
+  toast('⚡ 2 ' + ELEMENTS[i][0] + ' → 1 ' + ELEMENTS[r][0] + ' (one pair)');
+  renderInv(); renderHeader(); updateHint(); save();
+}
+function mergeAllInv(){                      // Premium MASTER merge: cascade everything until no pair remains
+  if(!S.mergeAllUnlocked){ toast('🔒 Unlock Merge All in Shop → Premium'); return; }
+  let total = 0, guard = 0;
+  while(guard++ < 3000){
+    let idx = -1;
+    for(let i = 0; i < 117; i++) if((S.inv[i] || 0) >= 2){ idx = i; break; }
+    if(idx < 0) break;
+    const pairs = Math.floor(S.inv[idx] / 2);
+    for(let k = 0; k < pairs; k++){ if(doMergePair(idx) >= 0) total++; }
+  }
+  if(!total) return;
+  sfx('merge');
+  toast('⚡ Master merge: ' + total + ' merges!');
+  renderInv(); renderHeader(); updateHint(); save();
+}
+function mergeFloatingStep(){                // tap ⚡ MERGE: merge floating atoms, smallest element first (one cascade step per tap)
+  const arr = curField();
+  let target = -1;
+  for(let i = 0; i < 117; i++){
+    if(arr.reduce((n, a) => n + (a.el === i ? 1 : 0), 0) >= 2){ target = i; break; }
+  }
+  if(target < 0){ toast('No matching pair of floating atoms to merge'); return; }
+  const list = arr.filter(a => a.el === target);
+  const made = {};
+  {
+    const a = list[0], b = list[1];
+    const c = atomCenter(b);
+    removeAtom(a); removeAtom(b);
+    let r = target + 1;
+    if(S.upg.mergeLuck > 0 && Math.random() < S.upg.mergeLuck * 0.005) r = Math.min(117, target + 2);
+    spawnFresh(r);
+    const bonus = mergeBonusOf(r);
+    S.essence += bonus; S.stats.earned += bonus;
+    S.stats.merges++;
+    discover(r);
+    made[r] = (made[r] || 0) + 1;
+    burst(c.x, c.y);
+    floater('+' + money(bonus), c.x - 16, Math.max(4, c.y - 30));
+  }
+  sfx('merge');
+  const txt = Object.keys(made).map(k => made[k] + '× ' + ELEMENTS[k][0]).join(', ');
+  toast('⚡ One pair merged → ' + txt + ' (tap again for the next pair)');
+  renderInv(); renderHeader(); updateHint(); save();
+}
+function tapCore(x, y){
+  S.stats.taps++;
+  const n = 1 + S.upg.tapPower;
+  const maxDisc = S.discovered.length ? Math.max.apply(null, S.discovered) : 0;
+  for(let i=0;i<n;i++){
+    let el = 0;
+    if(S.upg.tapLuck > 0 && maxDisc > 0 && Math.random() < S.upg.tapLuck * 0.005){
+      el = 1 + Math.floor(Math.random() * maxDisc);
+    }
+    spawnAtom(el);
+  }
+  floater('+' + n + ' H', x, y);
+  burst(x, y);
+  sfx('tap');
+  updateHint(); save();
+}
+coreEl.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const r = fieldEl.getBoundingClientRect();
+  tapCore(e.clientX - r.left, e.clientY - r.top);
+});
+fieldEl.addEventListener('contextmenu', e => e.preventDefault());
+
+function discover(el){
+  if(!S.discovered.includes(el)){
+    S.discovered.push(el);
+    showFact('🎉 Discovered ' + ELEMENTS[el][1] + '!', ELEMENTS[el][2], ELEMENTS[el][0] + ' · Element #' + (el+1));
+    tokensFromDiscover(el);
+    checkGroupBonus();
+    checkZones();
+    renderTable(); renderHeader(); updateTabs(); updateHint(); renderZoneBar();
+  }
+}
+function sellEl(i){
+  const c = S.inv[i] || 0;
+  if(!c) return;
+  const gain = c * sellValue(i);
+  S.essence += gain; S.stats.earned += gain;
+  delete S.inv[i];
+  sfx('sell');
+  toast('Sold ' + fmt(c) + ' ' + ELEMENTS[i][0] + ' for ' + money(gain));
+  renderInv(); renderHeader(); updateHint(); save();
+}
+function sellAll(){
+  let gain = 0;
+  for(const k in S.inv) gain += S.inv[k] * sellValue(+k);
+  if(gain <= 0) return;
+  S.essence += gain; S.stats.earned += gain;
+  S.inv = {};
+  sfx('sell');
+  toast('Sold everything for ' + money(gain));
+  renderInv(); renderHeader(); save();
+}
+$('sellAllBtn').addEventListener('click', sellAll);
+$('mergeAllBtn').addEventListener('click', mergeAllInv);
+mergeZone.addEventListener('click', mergeFloatingStep);
+
+function canCraft(c, ci){
+  if(typeof ci === 'number' && ci > 0 && (S.compoundCrafted[ci - 1] || 0) < 10) return false;
+  for(const k in c.recipe) if((S.inv[k] || 0) < c.recipe[k]) return false;
+  return true;
+}
+function ingredientCountChip(el, need, ci){
+  const have = S.inv[el] || 0, basket = (S.plantBatch[ci] && S.plantBatch[ci][el]) || 0;
+  const unlocked = ci === 0 || (S.compoundCrafted[ci - 1] || 0) >= 10;
+  return '<span class="chip"><span class="mini-atom sm" style="' + atomStyle(el) + '">' + atomInner(el) + '</span>' +
+    '<b>' + fmt(have) + ' available · ' + basket + '/' + need + ' fed</b>' +
+    '<button class="mini-btn blue" style="padding:3px 6px;margin-left:3px" ' + (have < 1 || basket >= need || !unlocked ? 'disabled' : '') + ' onclick="manualFeed(' + ci + ',' + el + ')">+1</button></span>';
+}
+function manualFeed(ci, el){
+  const c = COMPOUNDS[ci];
+  if(!c || !canPlantUnlock(ci) || !c.recipe.hasOwnProperty(el)) return;
+  const batch = S.plantBatch[ci] || (S.plantBatch[ci] = {});
+  if((S.inv[el] || 0) < 1 || (batch[el] || 0) >= c.recipe[el]) return;
+  S.inv[el]--; if(!S.inv[el]) delete S.inv[el];
+  batch[el] = (batch[el] || 0) + 1;
+  renderInv(); renderPlant(); save();
+}
+function canPlantUnlock(ci){ return ci === 0 || (S.compoundCrafted[ci - 1] || 0) >= 10; }
+function manualBatchReady(ci){
+  const c = COMPOUNDS[ci], b = S.plantBatch[ci] || {};
+  return !!c && canPlantUnlock(ci) && Object.keys(c.recipe).every(k => (b[k] || 0) === c.recipe[k]);
+}
+function manualFinish(ci){
+  if(!manualBatchReady(ci)) return;
+  delete S.plantBatch[ci];
+  craft(ci, true);
+}
+function cancelManual(ci){
+  const b = S.plantBatch[ci] || {};
+  for(const k in b) S.inv[k] = (S.inv[k] || 0) + b[k];
+  delete S.plantBatch[ci];
+  renderInv(); renderPlant(); save();
+}
+const COMPOUND_ICONS = ['💧','☁️','🔥','🧴','🧂','🫧','🍶','🍬','🥄','🍭','🧱','🔩'];
+function productFloat(spaceId, ci, count){
+  const space = $(spaceId); if(!space) return;
+  const c = COMPOUNDS[ci], icon = COMPOUND_ICONS[ci] || '🧪';
+  for(let k=0;k<Math.min(count || 1, 12);k++){
+    const node = document.createElement('span');
+    node.className = 'product-drop'; node.style.setProperty('--x', (8 + Math.random()*82) + '%');
+    node.innerHTML = icon + '<b>' + c.formula + '</b>';
+    space.appendChild(node); setTimeout(() => node.remove(), 1750);
+  }
+}
+function renderProductStock(id){
+  const el = $(id); if(!el) return;
+  el.innerHTML = Object.keys(S.compounds).map(k => +S.compounds[k] > 0
+    ? '<span class="stock-chip">' + (COMPOUND_ICONS[k] || '🧪') + ' ' + COMPOUNDS[k].formula + ' ×' + fmt(S.compounds[k]) + ' · ' + money(compVal(COMPOUNDS[k])) + ' ea <button class="mini-btn amber" style="margin-left:5px;padding:3px 6px" onclick="sellCompound(' + k + ')">SELL</button></span>' : '').join('') || '<span class="dim">No compound stock yet</span>';
+}
+function craft(ci, prepaid){
+  const c = COMPOUNDS[ci];
+  if(!canPlantUnlock(ci) || (!prepaid && !canCraft(c, ci))) return;
+  if(!prepaid) for(const k in c.recipe){
+    S.inv[k] -= c.recipe[k];
+    if(S.inv[k] === 0) delete S.inv[k];
+  }
+  S.compounds[ci] = (S.compounds[ci] || 0) + 1;
+  S.compoundCrafted[ci] = (S.compoundCrafted[ci] || 0) + 1;
+  S.stats.crafted++;
+  if(!S.compoundSeen[ci]){
+    S.compoundSeen[ci] = 1;
+    showFact('🧪 Crafted: ' + c.name + ' ' + c.formula, c.fact, 'Real compound — made in your Reaction Plant!');
+  }
+  sfx('craft');
+  productFloat('plantFloatSpace', ci, 1);
+  renderProductStock('plantStock');
+  renderInv(); renderPlant(); renderHeader(); updateTabs(); save();
+}
+function sellCompound(ci){
+  const owned = S.compounds[ci] || 0;
+  if(!owned) return;
+  const gain = owned * compVal(COMPOUNDS[ci]);
+  S.essence += gain; S.stats.earned += gain;
+  delete S.compounds[ci];
+  sfx('sell');
+  renderProductStock('plantStock'); renderProductStock('reactorStock');
+  renderPlant(); renderReactor(); renderHeader(); save();
+}
+function canReact(r){
+  for(const k in r.inA) if((S.inv[k] || 0) < r.inA[k]) return false;
+  for(const k in r.inC) if((S.compounds[k] || 0) < r.inC[k]) return false;
+  return true;
+}
+function runReaction(ri){
+  const r = REACTIONS[ri];
+  if(!canReact(r)) return;
+  let inVal = 0;
+  for(const k in r.inA){
+    inVal += r.inA[k] * elPrice(+k);
+    S.inv[k] -= r.inA[k];
+    if(S.inv[k] === 0) delete S.inv[k];
+  }
+  for(const k in r.inC){
+    inVal += r.inC[k] * compVal(COMPOUNDS[k]);
+    S.compounds[k] -= r.inC[k];
+    if(S.compounds[k] === 0) delete S.compounds[k];
+  }
+  for(const k in r.outA) addToInv(+k, r.outA[k]);
+  for(const k in r.outC) S.compounds[k] = (S.compounds[k] || 0) + r.outC[k];
+  const bonus = Math.round(inVal * 0.5 * effMult(S.upg.reactorEff));
+  S.essence += bonus; S.stats.earned += bonus;
+  S.stats.reacted++;
+  if(!S.reactionSeen[ri]){
+    S.reactionSeen[ri] = 1;
+    showFact('⚗️ Reaction: ' + r.name, r.fact, r.eq);
+  }
+  sfx('react');
+  for(const k in r.outC) productFloat('reactorFloatSpace', +k, r.outC[k]);
+  renderProductStock('reactorStock');
+  toast('⚗️ ' + r.name + ' complete! +' + money(bonus) + ' energy bonus');
+  renderInv(); renderPlant(); renderReactor(); renderHeader(); save();
+}
+function upgCost(u){ return Math.ceil(u.base * Math.pow(u.growth, S.upg[u.id])); }
+function buyUpg(id){
+  const u = UPGRADES.find(x => x.id === id);
+  const lvl = S.upg[id];
+  if(lvl >= u.max) return;
+  const c = upgCost(u);
+  if(S.essence < c) return;
+  S.essence -= c;
+  S.upg[id]++;
+  sfx('buy');
+  renderUpgrades(); renderHeader(); updateHint(); save();
+}
+
+/* ================= SHOP (tokens, generator, boosts, ads) ================= */
+/* NOTE: ad watching is SIMULATED — when publishing, wire these buttons to your ad network (e.g. Google AdMob rewarded ads). */
+const GEN_RATES = [0, 2, 4, 6, 8, 10];                       // seconds per element
+const GEN_COSTS = [3, 6, 12, 25, 50];                        // tokens per level
+const NOADS_COST = 20, BOOST_COST = 2, DAILY_COST = 3;
+const groupOf = ci => PT_GROUPS[ci];
+function tokensFromDiscover(el){
+  S.tokens += 1; S.tokensBought++;
+  if(S.tokensBought >= 3){ S.tokensBought = 0; S.tokens += 1; }  // bonus token every 3rd discovery
+  save(); renderHeader();
+}
+function checkGroupBonus(){
+  PT_GROUPS.forEach(g => {
+    if(S.groupBonus[g.id]) return;
+    if(g.els.length && g.els.every(i => S.discovered.includes(i))){
+      S.groupBonus[g.id] = 1;
+      S.tokens += 5;
+      toast('🏅 Full group: ' + g.name + '! +5 🔮 tokens');
+    }
+  });
+  save(); renderHeader();
+  if($('shopPanel').classList.contains('active')) renderShop();
+}
+function genInterval(){ return S.genLevel > 0 ? GEN_RATES[S.genLevel] * 1000 : 0; }
+function genClick(){
+  if(!S.genLevel) return;
+  S.genAcc = Math.min(S.genAcc || 0, 2);
+  genTick(true);
+}
+function genTick(fromTap){
+  if(!S.genLevel) return;
+  S.genAcc = (S.genAcc || 0) + (fromTap ? genInterval() : 1000);
+  while(S.genAcc >= genInterval()){
+    S.genAcc -= genInterval();
+    const maxEl = S.discovered.length ? Math.max.apply(null, S.discovered) : 0;
+    const el = Math.min(117, 1 + Math.floor(Math.random() * Math.max(1, maxEl + 1)));   // random discovered element (or H)
+    if(zoneOpen){ addToInv(el); renderInv(); } else spawnAtom(el);
+  }
+}
+function buyGen(){
+  if(S.genLevel >= GEN_COSTS.length) return;
+  const c = GEN_COSTS[S.genLevel];
+  if(S.tokens < c) return;
+  S.tokens -= c; S.genLevel++;
+  sfx('buy');
+  toast('⚗️ Element Generator Lv ' + S.genLevel + ' — 1 element every ' + GEN_RATES[S.genLevel] + 's!');
+  renderShop(); renderHeader(); save();
+}
+function buyNoAds(){
+  if(S.noAds || S.tokens < NOADS_COST) return;
+  S.tokens -= NOADS_COST; S.noAds = true;
+  $('adBanner').classList.add('off');
+  sfx('buy'); toast('🚫 Ads removed — enjoy the clean lab!');
+  renderShop(); renderHeader(); save();
+}
+function applyBoost(){
+  S.boostUntil = Date.now() + 2 * 60 * 1000;
+  sfx('buy'); toast('⚡ Boost active — all sale prices ×2 for 2 minutes!');
+  renderShop(); renderHeader(); save();
+}
+function buyBoost(){
+  if(S.tokens < BOOST_COST) return;
+  S.tokens -= BOOST_COST;
+  applyBoost();
+}
+function watchAdBoost(){
+  toast('📺 Ad placeholder — in the store build this plays a rewarded ad');
+  return;   // publishing note: call applyBoost() from your rewarded-ad callback
+}
+function buyDaily(){
+  const today = new Date().toDateString();
+  if(S.dayGift === today || S.tokens < DAILY_COST) return;
+  S.tokens -= DAILY_COST;
+  S.dayGift = today;
+  applyBoost();
+  toast('🎁 Daily Boost: ×2 sale prices for 2 minutes!');
+  renderShop(); renderHeader(); save();
+}
+function dailyAvailable(){ return S.dayGift !== new Date().toDateString(); }
+function boostActive(){ return Date.now() < (S.boostUntil || 0); }
+function boostLeft(){
+  const ms = Math.max(0, (S.boostUntil || 0) - Date.now());
+  const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+/* ================= RENDERING ================= */
+function renderHeader(){
+  moneyEl.textContent = money(S.essence);
+  discEl.textContent = S.discovered.length + '/118';
+  const hi = S.discovered.length ? Math.max(...S.discovered) : 0;
+  highestEl.textContent = '⚛️ ' + ELEMENTS[hi][1];
+  highestEl.title = 'Highest discovered: ' + ELEMENTS[hi][1] + ' (#' + (hi + 1) + ')';
+}
+function renderInv(){
+  const st = invList.scrollTop;
+  const keys = Object.keys(S.inv).map(Number).filter(i => S.inv[i] > 0).sort((a,b) => a - b);
+  let total = 0;
+  if(!keys.length){
+    invList.innerHTML = '<p class="empty">No atoms yet — tap <b>+</b>, drag atoms together to merge, or onto <b>$ SELL</b></p>';
+  } else {
+    invList.innerHTML = keys.map(i => {
+      const c = S.inv[i], v = sellValue(i);
+      total += c * v;
+      const canMerge = c >= 2 && i < 117;
+      return '<div class="inv-tile">' +
+        '<div class="it-top">' +
+          '<button class="mini-btn blue" ' + (canMerge ? '' : 'disabled') + ' onclick="mergeAllPairs(' + i + ')">MERGE</button>' +
+          '<span class="it-cnt">×' + fmt(c) + '</span>' +
+        '</div>' +
+        '<div class="mini-atom" style="' + atomStyle(i) + '" title="' + ELEMENTS[i][1] + '">' + atomInner(i) + '</div>' +
+        '<div class="it-price">' + money(v) + ' ea</div>' +
+        '<div class="it-btns">' +
+          '<button class="mini-btn amber" onclick="sellEl(' + i + ')">SELL +' + money(c * v) + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  $('mergeAllBtn').style.display = S.mergeAllUnlocked ? 'inline-flex' : 'none';
+  invTotal.textContent = keys.length ? ('Total: ' + money(total)) : '';
+  invList.scrollTop = st;
+  syncSheet(keys.length);
+}
+
+/* ---------- MERGE MENU bottom sheet ---------- */
+let invSheetOpen = false, invSheetDragging = false, userCollapsed = false;
+const SHEET_CLOSED = 62, SHEET_OPEN = 320;
+function setSheet(open){
+  invSheetOpen = open;
+  invSheet.style.height = (open ? SHEET_OPEN : SHEET_CLOSED) + 'px';
+  invSheet.classList.toggle('open', open);
+  if(!open && !invSheetDragging) userCollapsed = true;   // remember a manual close
+}
+function syncSheet(count){
+  if(invSheetDragging) return;
+  if(count === 0){
+    if(invSheetOpen) setSheet(false);
+    userCollapsed = false;                 // inventory empty → fresh start next time
+    return;
+  }
+  if(!invSheetOpen && !userCollapsed) setSheet(true);   // first atoms → slide open to show tiles
+  invSheet.style.height = (invSheetOpen ? SHEET_OPEN : SHEET_CLOSED) + 'px';
+}
+(function initSheet(){
+  let sh = null;
+  invHandle.addEventListener('pointerdown', e => {
+    if(e.target.closest('button')) return;
+    try{ invHandle.setPointerCapture(e.pointerId); }catch(err){}
+    sh = { y: e.clientY, h: invSheet.getBoundingClientRect().height, pid: e.pointerId, moved: false };
+    invSheetDragging = true;
+    invSheet.classList.add('dragging');
+  });
+  invHandle.addEventListener('pointermove', e => {
+    if(!sh || e.pointerId !== sh.pid) return;
+    const dy = sh.y - e.clientY;
+    if(Math.abs(dy) > 6) sh.moved = true;
+    if(!sh.moved) return;
+    const ny = Math.min(SHEET_OPEN + 40, Math.max(SHEET_CLOSED, sh.h + dy));
+    invSheet.style.height = ny + 'px';
+  });
+  const end = e => {
+    if(!sh || e.pointerId !== sh.pid) return;
+    const dy = sh.y - e.clientY;
+    const hNow = invSheet.getBoundingClientRect().height;
+    invSheet.classList.remove('dragging');
+    invSheetDragging = false;
+    if(sh.moved){
+      const opening = hNow > (SHEET_CLOSED + SHEET_OPEN) / 2 - 30;
+      if(opening) userCollapsed = false;
+      setSheet(opening);
+      if(navigator.vibrate) navigator.vibrate(6);
+    } else {
+      const opening = !invSheetOpen;
+      if(opening) userCollapsed = false;
+      setSheet(opening);                  // tap handle → toggle
+    }
+    sh = null;
+  };
+  invHandle.addEventListener('pointerup', end);
+  invHandle.addEventListener('pointercancel', end);
+})();
+function premiumCard(id, icon, title, owned){
+  return '<div class="card upg"><div class="upg-head"><div class="upg-ic gold-ic">' + icon + '</div><div class="upg-info"><div class="upg-name">' + title + '</div><div class="upg-val">' + (owned ? '<b>Owned</b>' : 'Google Play price shown at checkout') + '</div></div></div><button class="btn upg-btn gold" ' + (owned ? 'disabled' : '') + ' onclick="buyPremium(\'' + id + '\')">' + (owned ? '✓ OWNED' : 'Continue to Play purchase') + '</button></div>';
+}
+function buyPremium(productId){
+  if(window.AndroidBilling && typeof window.AndroidBilling.purchase === 'function'){
+    window.AndroidBilling.purchase(productId);
+    return;
+  }
+  toast('Google Play Billing connects in the packaged Android app; no payment was taken.');
+}
+function completePremiumPurchase(productId){
+  if(productId === 'remove_ads'){ S.noAds = true; $('adBanner').classList.add('off'); }
+  else if(productId === 'merge_all') S.mergeAllUnlocked = true;
+  else if(productId === 'element_bundle_25'){
+    const max = S.discovered.length ? Math.max(...S.discovered) : -1;
+    for(let i=max+1, added=0; i<118 && added<25; i++,added++) discover(i);
+  }
+  renderShop(); renderHeader(); renderInv(); save();
+}
+window.completePremiumPurchase = completePremiumPurchase;
+function renderShop(){
+  const bal = $('shopTokens'); if(bal) bal.textContent = S.tokens;
+  const lvl = S.genLevel, genMax = lvl >= GEN_COSTS.length;
+  const genCost = genMax ? 0 : GEN_COSTS[lvl];
+  const genStatus = lvl === 0
+    ? 'Off — buy to auto-generate elements'
+    : 'Makes 1 random element every ' + GEN_RATES[lvl] + 's';
+  const days = dailyAvailable();
+  let html = '';
+  html += '<div class="shop-section">⚗️ Generators</div>';
+  html += '<div class="card upg"><div class="upg-head"><div class="upg-ic">⚗️</div><div class="upg-info">' +
+    '<div class="upg-name">Element Generator <span class="lvl">Lv ' + lvl + '/' + GEN_COSTS.length + '</span></div>' +
+    '<div class="upg-val">' + genStatus + '</div></div>' +
+    (lvl > 0 ? '<button class="btn gold" style="padding:8px 10px;font-size:12px" onclick="genClick()">Craft +1</button>' : '') +
+    '</div><button class="btn upg-btn tok" ' + (genMax || S.tokens < genCost ? 'disabled' : '') + ' onclick="buyGen()">' +
+    (genMax ? '✓ MAXED' : 'Buy — ' + genCost + ' 🔮') + '</button></div>';
+  html += '<div class="shop-section">💎 Premium — real-money items</div>';
+  html += '<p class="psub">Prices and checkout are supplied by Google Play Billing in the Android app.</p>';
+  html += premiumCard('remove_ads','🚫 Remove Ads','One-time permanent ad removal',S.noAds);
+  html += premiumCard('element_bundle_25','🧪 +25 Atomic Numbers','Discover the next 25 elements after your current highest discovery',false);
+  html += premiumCard('merge_all','⚡ Merge All','Unlock the inventory cascade button permanently',S.mergeAllUnlocked);
+  html += '<div class="shop-section">🚫 Ads &amp; Boosts</div>';
+  html += '<div class="card upg"><div class="upg-head"><div class="upg-ic gold-ic">🚫</div><div class="upg-info">' +
+    '<div class="upg-name">Remove Ads</div><div class="upg-val">' + (S.noAds ? '<b>Active — ads are gone</b>' : 'Removes all ad banners (one-time)') + '</div></div></div>' +
+    '<button class="btn upg-btn ' + (S.noAds ? '' : 'tok') + '" ' + (S.noAds || S.tokens < NOADS_COST ? 'disabled' : '') + ' onclick="buyNoAds()">' +
+    (S.noAds ? '✓ OWNED' : 'Buy — ' + NOADS_COST + ' 🔮') + '</button></div>';
+  const bOn = boostActive();
+  html += '<div class="card upg' + (bOn ? ' boost-on' : '') + '"><div class="upg-head"><div class="upg-ic gold-ic">⚡</div><div class="upg-info">' +
+    '<div class="upg-name">Sale Boost ×2</div><div class="upg-val">' + (bOn ? '<b>Active — ' + boostLeft() + ' left</b>' : 'Doubles all sale prices for 2 minutes') + '</div></div></div>' +
+    '<button class="btn upg-btn tok" ' + (S.tokens < BOOST_COST ? 'disabled' : '') + ' onclick="buyBoost()">Buy — ' + BOOST_COST + ' 🔮</button>' +
+    '<button class="btn upg-btn" onclick="watchAdBoost()">📺 Watch Ad (placeholder)</button></div>';
+  html += '<div class="card upg"><div class="upg-head"><div class="upg-ic gold-ic">🎁</div><div class="upg-info">' +
+    '<div class="upg-name">Daily Boost</div><div class="upg-val">' + (days ? 'One-time gift each day: ×2 sales for 2 min' : '<b>Claimed today — come back tomorrow!</b>') + '</div></div></div>' +
+    '<button class="btn upg-btn ' + (days ? 'tok' : '') + '" ' + (!days || S.tokens < DAILY_COST ? 'disabled' : '') + ' onclick="buyDaily()">' +
+    (days ? 'Claim — ' + DAILY_COST + ' 🔮' : '✓ Claimed') + '</button></div>';
+  $('shopList').innerHTML = html;
+}
+function renderUpgrades(){
+  $('upgList').innerHTML = UPGRADES.map(u => {
+    const lvl = S.upg[u.id] || 0, maxed = lvl >= u.max, cost = maxed ? 0 : upgCost(u);
+    const afford = !maxed && S.essence >= cost;
+    const val = u.short ? u.short(lvl) : '';
+    return '<div class="card upg">' +
+      '<div class="upg-head">' +
+        '<div class="upg-ic">' + u.icon + '</div>' +
+        '<div class="upg-info">' +
+          '<div class="upg-name">' + u.name + ' <span class="lvl">Lv ' + lvl + '/' + u.max + '</span></div>' +
+          '<div class="upg-val">' + val + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<button class="btn upg-btn ' + (afford ? 'gold' : '') + '" ' + (maxed || !afford ? 'disabled' : '') + ' onclick="buyUpg(\'' + u.id + '\')">' +
+        (maxed ? '✓ MAXED' : 'Buy — ' + money(cost)) + '</button>' +
+    '</div>';
+  }).join('');
+}
+function chip(el, n){
+  return '<span class="chip"><span class="mini-atom sm" style="' + atomStyle(el) + '">' + atomInner(el) + '</span>×' + n + '</span>';
+}
+function cchip(ci, n){
+  return '<span class="chip">🧪 ' + COMPOUNDS[ci].formula + ' ×' + n + '</span>';
+}
+function renderPlant(){
+  renderProductStock('plantStock');
+  $('plantList').innerHTML = COMPOUNDS.map((c, ci) => {
+    const owned = S.compounds[ci] || 0, val = compVal(c), can = canCraft(c, ci);
+    const chips = Object.keys(c.recipe).map(k => ingredientCountChip(+k, c.recipe[k], ci)).join('');
+    const batch = S.plantBatch[ci] || {};
+    const manualReady = manualBatchReady(ci);
+    const hasBatch = Object.keys(batch).some(k => batch[k] > 0);
+    const priorCount = ci > 0 ? (S.compoundCrafted[ci - 1] || 0) : 10;
+    const priorGate = ci > 0 && priorCount < 10;
+    const gate = priorGate ? '<p class="dim">🔒 Craft the previous compound (' + COMPOUNDS[ci-1].name + ') 10 times to unlock this recipe · ' + priorCount + '/10</p>' :
+      '<p class="dim">Created: ' + (S.compoundCrafted[ci] || 0) + (ci < COMPOUNDS.length - 1 ? ' · make 10 to unlock ' + COMPOUNDS[ci+1].name : ' · final Plant recipe') + '</p>';
+    return '<div class="card">' +
+      '<h3>🧪 ' + c.name + ' <span class="formula">' + c.formula + '</span> <span class="lvl">Owned: ' + fmt(owned) + '</span></h3>' +
+      '<div class="chips"><span class="lbl">Available / needs · +1 feeds manually:</span>' + chips + '</div>' + gate +
+      '<p>Value: <b>' + money(val) + '</b> each</p>' +
+      '<div class="row">' +
+        '<button class="btn green" ' + (can ? '' : 'disabled') + ' onclick="craft(' + ci + ')">' + (priorGate ? '🔒 Need ' + (10-priorCount) + ' more previous' : '⚗️ Make 1 automatically') + '</button>' +
+        '<button class="btn" ' + (manualReady ? '' : 'disabled') + ' onclick="manualFinish(' + ci + ')">🧪 React fed atoms</button>' +
+        (hasBatch ? '<button class="btn gold" onclick="cancelManual(' + ci + ')">↩ Return fed atoms</button>' : '') +
+        '<button class="btn gold" ' + (owned > 0 ? '' : 'disabled') + ' onclick="sellCompound(' + ci + ')">Sell +' + money(owned * val) + '</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+function renderReactor(){
+  renderProductStock('reactorStock');
+  $('reactorList').innerHTML = REACTIONS.map((r, ri) => {
+    const can = canReact(r);
+    const inChips = Object.keys(r.inA).map(k => chip(+k, r.inA[k])).concat(Object.keys(r.inC).map(k => cchip(+k, r.inC[k]))).join('');
+    const outChips = Object.keys(r.outA).map(k => chip(+k, r.outA[k])).concat(Object.keys(r.outC).map(k => cchip(+k, r.outC[k]))).join('');
+    return '<div class="card">' +
+      '<h3>⚗️ ' + r.name + '</h3>' +
+      '<p class="eq">' + r.eq + '</p>' +
+      '<div class="chips"><span class="lbl">Needs:</span>' + inChips + '</div>' +
+      '<div class="chips"><span class="lbl">Makes:</span>' + outChips + '</div>' +
+      '<p>+50% of input value as energy bonus</p>' +
+      '<div class="row"><button class="btn" ' + (can ? '' : 'disabled') + ' onclick="runReaction(' + ri + ')">Run Reaction</button></div>' +
+    '</div>';
+  }).join('');
+}
+/* ---------- PERIODIC TABLE with progressive group tabs ---------- */
+let ptGroup = 'all';
+function catOf(n){ // returns CATS index 0-9 for atomic number n (1..118)
+  if([3,11,19,37,55,87].includes(n)) return 0;                                                  // alkali
+  if([4,12,20,38,56,88].includes(n)) return 1;                                                  // alkaline earth
+  if((n>=21&&n<=30)||(n>=39&&n<=48)||(n>=72&&n<=80)||(n>=104&&n<=112)) return 2;                // transition
+  if([13,49,50,51,81,82,83,113,114,115,116].includes(n)) return 3;                              // post-transition
+  if([5,14,32,33,52,84].includes(n)) return 4;                                                  // metalloids
+  if([1,6,7,8,15,16,34].includes(n)) return 5;                                                  // nonmetals
+  if([9,17,35,53,85,117].includes(n)) return 6;                                                 // halogens
+  if([2,10,18,36,54,86,118].includes(n)) return 7;                                              // noble gases
+  if(n>=57&&n<=71) return 8;                                                                    // lanthanides
+  if(n>=89&&n<=103) return 9;                                                                   // actinides
+  return 5;
+}
+const PT_GROUPS = CATS.map((c, ci) => ({
+  id: 'g' + ci, name: c[0], color: c[1],
+  els: Array.from({length: 118}, (_, i) => i).filter(i => catOf(i + 1) === ci)
+}));
+const allEls = Array.from({length: 118}, (_, i) => i);
+function groupEls(id){
+  if(id === 'all') return allEls;
+  const g = PT_GROUPS.find(x => x.id === id);
+  return g ? g.els : allEls;
+}
+
+/* ================= GROUP ZONES (v10) =================
+   Complete a periodic-table group → group pills appear at the top of the lab.
+   A pill opens that group's zone: only that group's elements spawn & merge there. */
+const ZONE_CAP = 50;
+function fieldCap(){ return zoneOpen ? ZONE_CAP : FIELD_CAP; }
+function zoneGroup(gid){ return PT_GROUPS.find(g => g.id === gid) || null; }
+function zoneElsOf(gid){ return S.zoneAtoms[gid] || (S.zoneAtoms[gid] = []); }
+function renderZoneBar(){
+  const bar = $('zoneBar');
+  const show = S.zonesUnlocked.length > 0 && !zoneOpen;
+  bar.style.display = show ? 'flex' : 'none';
+  if(!show) return;
+  bar.innerHTML = S.zonesUnlocked.map(gid => {
+    const g = zoneGroup(gid); if(!g) return '';
+    const found = g.els.filter(i => S.discovered.includes(i)).length;
+    const done = !!S.zoneDone[gid] || found === g.els.length;
+    const n = (S.zoneAtoms[gid] || []).length;
+    return '<button class="zone-pill" data-z="' + gid + '"><span class="zdot" style="background:' + g.color + '"></span>' +
+      '<span>' + g.name + (done ? ' ✓' : '') + '</span><span class="zcnt">' + found + '/' + g.els.length + (n ? ' · ' + n + '⚛' : '') + '</span></button>';
+  }).join('');
+  bar.querySelectorAll('.zone-pill').forEach(b => b.addEventListener('click', () => openZone(b.dataset.z)));
+}
+function buildZoneNodes(gid){
+  const zEl = $('zoneAtoms');
+  zEl.innerHTML = '';
+  for(const a of zoneElsOf(gid)){
+    normalizeAtom(a);
+    const d = makeAtomNode(a.el, a.id);
+    d.style.animationDelay = '0s, ' + (Math.random()*2) + 's';
+    a.node = d;
+    bindDrag(d, a);
+    zEl.appendChild(d);
+  }
+}
+function openZone(gid){
+  const g = zoneGroup(gid); if(!g) return;
+  if(zoneOpen) closeZone();
+  zoneOpen = gid;
+  fieldEl.classList.add('zone-open');
+  buildZoneNodes(gid);
+  updateZoneHead();
+  renderZoneBar();
+  startFieldSys();
+  updateHint();
+  save();
+}
+function closeZone(){
+  if(!zoneOpen) return;
+  for(const a of zoneElsOf(zoneOpen)){ if(a.node){ a.node.remove(); a.node = null; } }
+  $('zoneAtoms').innerHTML = '';
+  zoneOpen = null;
+  fieldEl.classList.remove('zone-open');
+  renderZoneBar();
+  updateHint();
+  if(S.field.length) startFieldSys();
+  save();
+}
+function updateZoneHead(){
+  if(!zoneOpen) return;
+  const g = zoneGroup(zoneOpen); if(!g) return;
+  $('zvDot').style.background = g.color;
+  $('zvTitle').textContent = g.name;
+  const found = g.els.filter(i => S.discovered.includes(i)).length;
+  const n = zoneElsOf(zoneOpen).length;
+  $('zvProg').textContent = found + '/' + g.els.length + ' found · ' + n + '/' + ZONE_CAP + ' ⚛';
+}
+function zoneSpawnClick(){
+  if(!zoneOpen) return;
+  const g = zoneGroup(zoneOpen);
+  const fresh = g.els.filter(i => !S.discovered.includes(i));
+  // bias toward undiscovered group elements so the group can actually be finished,
+  // but still allow duplicates (needed for merging inside the zone)
+  let el;
+  if(fresh.length && Math.random() < 0.65) el = fresh[Math.floor(Math.random() * fresh.length)];
+  else el = g.els[Math.floor(Math.random() * g.els.length)];
+  if(zoneElsOf(zoneOpen).length >= ZONE_CAP){
+    addToInv(el); renderInv();
+    toast(ELEMENTS[el][0] + ' sent to inventory — zone is full (' + ZONE_CAP + ' atoms max)');
+  } else {
+    spawnAtom(el);
+    sfx('tap');
+  }
+  discover(el);
+  updateZoneHead(); save();
+}
+function zoneTakeAll(){
+  if(!zoneOpen) return;
+  const list = zoneElsOf(zoneOpen).slice();
+  if(!list.length){ toast('No atoms in this zone'); return; }
+  for(const a of list){ addToInv(a.el); removeAtom(a); }
+  sfx('tap');
+  toast('📥 Moved ' + list.length + ' atom' + (list.length > 1 ? 's' : '') + ' to your inventory');
+  renderInv(); updateZoneHead(); save();
+}
+function checkZones(){
+  const newly = [];
+  for(const g of PT_GROUPS){
+    if(g.els.length && !S.zoneDone[g.id] && g.els.every(i => S.discovered.includes(i))){
+      S.zoneDone[g.id] = 1;
+      newly.push(g);
+    }
+  }
+  if(!newly.length) return;
+  let added = 0;
+  S.zonesUnlocked = S.zonesUnlocked.filter(id => !S.zoneDone[id]);   // finished zones leave the pill bar
+  for(const g of PT_GROUPS){
+    if(!S.zoneDone[g.id] && S.zonesUnlocked.indexOf(g.id) < 0){ S.zonesUnlocked.push(g.id); added++; }
+  }
+  const names = newly.map(g => g.name).join(', ');
+  if(added > 0) toast('🎉 ' + names + ' complete! +5 🔮 · ' + added + ' group zone' + (added > 1 ? 's' : '') + ' unlocked — tap a pill at the top of the lab!');
+  else toast('🏁 Group complete: ' + names + '! +5 🔮');
+  if(zoneOpen) updateZoneHead();
+  renderZoneBar();
+  save();
+}
+$('zoneSpawn').addEventListener('click', zoneSpawnClick);
+$('zoneMergeBtn').addEventListener('click', mergeFloatingStep);
+$('zvTake').addEventListener('click', zoneTakeAll);
+$('zvClose').addEventListener('click', closeZone);
+function renderTableTabs(){
+  const tabs = [{id:'all', name:'All', color:null}].concat(PT_GROUPS);
+  $('ptTabs').innerHTML = tabs.map(t => {
+    const els = groupEls(t.id);
+    const found = els.filter(i => S.discovered.includes(i)).length;
+    const dot = t.color ? '<span class="dot" style="background:' + t.color + '"></span>' : '';
+    return '<button class="pt-tab' + (ptGroup === t.id ? ' on' : '') + '" data-g="' + t.id + '">' +
+      dot + t.name + ' <span class="cnt">' + found + '/' + els.length + '</span></button>';
+  }).join('');
+  $('ptTabs').querySelectorAll('.pt-tab').forEach(b => b.addEventListener('click', () => {
+    ptGroup = b.dataset.g;
+    renderTable();
+    b.scrollIntoView({inline:'center', block:'nearest', behavior:'smooth'});
+  }));
+}
+function renderTable(){
+  const grid = $('ptGrid');
+  const els = groupEls(ptGroup);
+  grid.classList.toggle('grp', ptGroup !== 'all');
+  grid.innerHTML = els.map(i => {
+    const found = S.discovered.includes(i);
+    return '<div class="pt-cell' + (found ? ' found' : '') + '" data-i="' + i + '"' +
+      (found ? ' style="background:' + catColor(i + 1) + '"' : '') + '>' +
+      '<span class="num">' + (i + 1) + '</span>' +
+      '<span class="sym">' + (found ? ELEMENTS[i][0] : '?') + '</span>' +
+    '</div>';
+  }).join('');
+  grid.querySelectorAll('.pt-cell').forEach(c => c.addEventListener('click', () => ptTap(+c.dataset.i)));
+  renderTableTabs();
+  $('progBar').style.width = (S.discovered.length / 118 * 100) + '%';
+  const g = ptGroup === 'all' ? null : PT_GROUPS.find(x => x.id === ptGroup);
+  $('progText').textContent = g
+    ? g.name + ': ' + g.els.filter(i => S.discovered.includes(i)).length + ' of ' + g.els.length + ' discovered — tap a found element for its fact!'
+    : 'Discovered ' + S.discovered.length + ' of 118 elements — pick a group tab above or tap any element!';
+}
+function buildTable(){ renderTable(); }
+function ptTap(i){
+  if(S.discovered.includes(i)){
+    showFact('⚛️ ' + ELEMENTS[i][1], ELEMENTS[i][2], ELEMENTS[i][0] + ' · Element #' + (i+1));
+  } else {
+    toast('Not discovered yet — keep merging! 🧬');
+  }
+}
+function updateTabs(){
+  const p = plantUnlocked(), r = reactorUnlocked();
+  $('plantTab').classList.toggle('locked', !p);
+  $('reactorTab').classList.toggle('locked', !r);
+  $('plantTab').querySelector('.ic').textContent = p ? '🏭' : '🔒';
+  $('reactorTab').querySelector('.ic').textContent = r ? '⚗️' : '🔒';
+}
+function updateHint(){
+  let h;
+  if(zoneOpen){
+    const g = zoneGroup(zoneOpen);
+    if(!g){ hintEl.textContent = ''; return; }
+    const left = g.els.filter(i => !S.discovered.includes(i)).length;
+    hintEl.textContent = left
+      ? '🧪 ' + g.name + ' zone: tap + to summon a new element — drag twins to merge, tap atoms to pocket!'
+      : '🏁 ' + g.name + ' complete! Tap ✕ to return to the lab and pick the next group.';
+    return;
+  }
+  if(S.stats.taps === 0) h = '👆 Tap the + button to make Hydrogen (H)!';
+  else if(S.field.length >= 2 && !S.discovered.includes(1)) h = '🧬 Drag one H atom onto another H to merge → Helium (He)!';
+  else if(S.field.length > 0 && S.stats.merges === 0) h = '🖐️ Drag atoms together to merge — or tap the ⚡ MERGE button to merge floating twins automatically!';
+  else if(S.field.length > 0 && Object.keys(S.inv).length === 0) h = '👆 Tap floating atoms to pocket them, or drag to merge!';
+  else if((S.inv[0] || 0) >= 2 && !S.discovered.includes(1)) h = '🧬 Merge two H atoms to create Helium (He)!';
+  else if(S.essence >= 10 && S.upg.tapPower === 0) h = '⬆️ Open Upgrades and buy Tap Power!';
+  else if(plantUnlocked() && S.stats.crafted === 0) h = '🏭 The Reaction Plant is unlocked — craft real compounds!';
+  else if(reactorUnlocked() && S.stats.reacted === 0) h = '⚗️ The Chemical Reactor is unlocked — run real reactions!';
+  else h = '💡 Tap +, drag twins to merge, tap ⚡ MERGE to auto-merge — drop atoms on $ to sell!';
+  hintEl.textContent = h;
+}
+
+/* ================= TABS ================= */
+function showTab(name){
+  if(name === 'plant' && !plantUnlocked()){ toast('🔒 Discover 10 elements to unlock the Reaction Plant!'); return; }
+  if(name === 'reactor' && !reactorUnlocked()){ toast('🔒 Discover 30 elements and craft 5 compounds to unlock the Reactor!'); return; }
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  $(name + 'Panel').classList.add('active');
+  if(name === 'upgrades') renderUpgrades();
+  if(name === 'plant') renderPlant();
+  if(name === 'reactor') renderReactor();
+  if(name === 'table') renderTable();
+  if(name === 'shop') renderShop();
+  if(name === 'lab') renderInv();
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+/* ================= HELP / SETTINGS ================= */
+$('helpBtn').addEventListener('click', () => {
+  modalTitle.textContent = '❓ How to Play';
+  setTimeout(rerenderAfterInstall, 0);
+  modalBody.innerHTML =
+    '<b>1.</b> 👆 Tap the round <b>+</b> button in the lab to make <b>Hydrogen (H)</b> atoms — each atom shows its atomic number and symbol!<br>' +
+    '<b>2.</b> 🧬 <b>Drag</b> one atom onto an identical atom to <b>merge</b> them — every merge also pays a +25% bonus! Or <b>tap the ⚡ MERGE button</b> to merge floating twins automatically, smallest element first. (5 H → 4 H become 2 He, next tap 2 He → 1 Be…)<br>' +
+    '<b>3.</b> <b>Drag</b> an atom onto the <b>$ SELL</b> bin to sell it for real money — H = $1, He = $2, Li = $4.20… every element is worth ×2 more than the last, and that step grows ×1.05 each time!<br>' +
+    '<b>4.</b> 👆 <b>Tap</b> a floating atom to pocket it in the <b>Atoms</b> menu below (slide it up). Each tile\'s <b>MERGE</b> combines one pair per tap; premium <b>⚡ Merge All</b> is a paid unlock in Shop.<br>' +
+    '<b>5.</b> ⬆️ Buy upgrades: Tap Luck, Merge Luck, Auto-Tap Bots, Auto-Mergers.<br>' +
+    '<b>6.</b> 🏭 At 10 discoveries, unlock the <b>Reaction Plant</b>. It shows available atoms for each real recipe; make a compound 10 times to unlock the next recipe.<br>' +
+    '<b>7.</b> ⚗️ At 30 elements, unlock the <b>Chemical Reactor</b> — run real reactions!<br>' +
+    '<b>8.</b> 📊 Discover all 118 elements — the <b>Table</b> tab has group tabs (metals, halogens, noble gases…)!<br>' +
+    '<b>9.</b> 🧪 <b>Group zones:</b> complete every element of a periodic-table group and group pills appear at the top of the lab! Open a pill to enter that group\'s zone — tap <b>+</b> there to summon new elements of that group, merge them right inside, and finish the group to unlock more zones!<br>' +
+    '<b>10.</b> 🛒 Earn 🔮 <b>tokens</b> from new elements (1 per discovery, +1 bonus every 3rd, +5 per full table group) and spend them in the <b>Shop</b>: Element Generator, Remove Ads, ×2 Sale Boost, Daily Boost!<br>' +
+    '<span class="dim">All elements, formulas and reactions are real science. Progress saves automatically — even offline with Auto-Tap Bots!</span>' +
+    '<button class="btn green" id="installBtn" style="margin-top:14px" onclick="doInstall()">📲 Install app on this device</button>' +
+    '<button class="btn" id="resetBtn" onclick="resetSave()">🗑️ Reset Save</button>';
+  modalSub.textContent = '';
+  modalBtn.textContent = 'Close';
+  modal.classList.add('show');
+});
+function resetSave(){
+  const b = $('resetBtn');
+  if(!b.dataset.arm){
+    b.dataset.arm = '1';
+    b.textContent = '⚠️ Tap again to confirm reset!';
+    return;
+  }
+  store.del(KEY);
+  location.reload();
+}
+$('soundBtn').addEventListener('click', () => {
+  S.sound = !S.sound;
+  $('soundBtn').textContent = S.sound ? '🔊' : '🔇';
+  save();
+});
+$('soundBtn').textContent = S.sound ? '🔊' : '🔇';
+
+/* ---- currency picker ---- */
+function setCurrency(code){
+  S.currency = code;
+  save();
+  renderHeader(); renderInv(); renderUpgrades(); renderPlant(); renderReactor();
+  closeModal();
+  toast('💱 Prices now shown in ' + (code === 'AUTO' ? curInfo().n : CURRENCIES.find(c => c.c === code).n));
+}
+function openCurrency(){
+  const auto = curInfo();
+  modalTitle.textContent = '💱 Currency';
+  modalBody.innerHTML =
+    '<p class="fx">All prices follow one rule: <b>H = $1, He = $2, Li = $4.20 …</b> each element costs ×2 the previous, and the ratio itself grows ×1.05 per element. Pick the money you want to see them in.</p>' +
+    '<button class="cur-row' + (S.currency === 'AUTO' ? ' on' : '') + '" onclick="setCurrency(\'AUTO\')">' +
+      '<span class="cur-flag">🌍</span><span class="cur-name">Auto — match my region</span>' +
+      '<span class="cur-sym">' + auto.f + ' ' + auto.c + '</span>' +
+      (S.currency === 'AUTO' ? '<span class="cur-on">✓</span>' : '') +
+    '</button>' +
+    CURRENCIES.map(c =>
+      '<button class="cur-row' + (curCode() === c.c && S.currency !== 'AUTO' ? ' on' : '') + '" onclick="setCurrency(\'' + c.c + '\')">' +
+        '<span class="cur-flag">' + c.f + '</span><span class="cur-name">' + c.n + '</span>' +
+        '<span class="cur-sym">' + c.c + ' ' + c.s + '</span>' +
+        (curCode() === c.c && S.currency !== 'AUTO' ? '<span class="cur-on">✓</span>' : '') +
+      '</button>'
+    ).join('') +
+    '<p class="fx">💡 1 US Dollar = ' + auto.r + ' ' + auto.c + ' (approx. reference rate).</p>';
+  modalSub.textContent = '';
+  modalBtn.textContent = 'Close';
+  modal.classList.add('show');
+}
+$('moneyBox').addEventListener('click', openCurrency);
+$('adBanner').addEventListener('click', () => { showTab('shop'); });
+if(S.noAds) $('adBanner').classList.add('off');
+
+/* ================= LOOPS ================= */
+setInterval(() => {
+  if(S.upg.autoTap > 0){
+    if(zoneOpen){ for(let i=0;i<tri(S.upg.autoTap);i++) addToInv(0); renderInv(); }
+    else for(let i=0;i<tri(S.upg.autoTap);i++) spawnAtom(0);
+  }
+}, 1000);
+let autoMergeQueue = 0;
+setInterval(() => {
+  if(S.upg.autoMerge > 0) autoMergeQueue = Math.min(50, autoMergeQueue + tri(S.upg.autoMerge));
+}, 1500);
+setInterval(() => {
+  if(S.upg.autoMerge <= 0 || autoMergeQueue <= 0) return;
+  let idx = -1;
+  for(let i=0;i<117;i++) if((S.inv[i] || 0) >= 2){ idx = i; break; }
+  if(idx < 0){ autoMergeQueue = 0; return; }
+  autoMergeQueue--;
+  mergeEl(idx);                         // process one queued pair at a time, visibly
+}, 450);
+setInterval(() => {
+  if(S.upg.autoCollect > 0 && S.field.length){
+    const p = S.upg.autoCollect * 0.008;           // +0.8% chance per atom per tick, per level
+    S.field.slice().forEach(a => { if(Math.random() < p) collectAtom(a.id); });
+  }
+}, 400);
+setInterval(() => genTick(false), 1000);
+setInterval(save, 5000);
+document.addEventListener('visibilitychange', () => { if(document.hidden) save(); });
+window.addEventListener('beforeunload', save);
+
+/* ================= OFFLINE PROGRESS ================= */
+function offline(){
+  const now = Date.now();
+  const secs = Math.min(4 * 3600, Math.max(0, (now - (S.last || now)) / 1000));
+  if(secs > 60 && S.upg.autoTap > 0){
+    const gained = Math.floor(tri(S.upg.autoTap) * secs);
+    if(gained > 0){
+      addToInv(0, gained);
+      setTimeout(() => toast('🌙 Welcome back! Your Auto-Tap Bots made ' + fmt(gained) + ' H while you were away.'), 900);
+    }
+  }
+  S.last = now;
+}
+
+/* ================= PWA: install + offline ================= */
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+});
+function doInstall(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(c => {
+      if(c && c.outcome === 'accepted') toast('📲 Elemantra installed — find it on your home screen!');
+      deferredPrompt = null;
+    });
+  } else if(window.matchMedia('(display-mode: standalone)').matches){
+    toast('✅ Already running as an installed app');
+  } else {
+    toast('ℹ️ To install: open your browser menu → "Add to Home screen" / "Install app"');
+  }
+}
+function rerenderAfterInstall(){
+  const b = $('installBtn');
+  if(b && window.matchMedia('(display-mode: standalone)').matches){
+    b.textContent = '✅ Installed — running as an app';
+    b.disabled = true;
+  }
+}
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+/* ================= INIT ================= */
+buildTable();
+if(!S.discovered.includes(0)) S.discovered.push(0);
+/* restore floating atoms saved in older versions (x/y physics added later) */
+let fieldMigrated = false;
+for(const a of S.field){
+  if(typeof a.x !== 'number' || typeof a.vx !== 'number'){
+    a.x = 2 + Math.random() * Math.max(4, fieldW() - ATOM - 4);
+    a.y = 2 + Math.random() * Math.max(4, fieldH() - ATOM - 4);
+    a.vx = (Math.random() - 0.5) * 0.9;
+    a.vy = (Math.random() - 0.5) * 0.9;
+    fieldMigrated = true;
+  }
+  a.node = null;
+}
+if(S.field.length){
+  for(const a of S.field){
+    const d = makeAtomNode(a.el, a.id);
+    d.style.animationDelay = '0s, ' + (Math.random()*2) + 's';
+    a.phase = Math.random() * 6.28;
+    a.node = d;
+    bindDrag(d, a);
+    atomsEl.appendChild(d);
+  }
+  startFieldSys();
+}
+if(fieldMigrated) save();
+renderHeader(); renderInv(); renderTable(); updateTabs(); updateHint();
+renderZoneBar(); checkZones();
+offline();
+// The persistent hint already gives the first action; avoid an intrusive toast over the header.
+</script>
+</body>
+</html>
