@@ -1,7 +1,7 @@
 /* Elemantra service worker — offline play with instant updates.
    Strategy: network-first for the game page (so a re-upload shows up immediately),
    cache fallback when offline. Everything is pre-cached on install. */
-const VER = 'elemantra-v6';
+const VER = 'elemantra-v7';
 const ASSETS = [
   './',
   './index.html',

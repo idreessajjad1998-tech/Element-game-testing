@@ -127,6 +127,7 @@ main{flex:1;overflow:hidden;position:relative}
 .orb .e{fill:#0b84e8;opacity:.9}
 .atom .an{font-size:7.5px;font-weight:800;opacity:.8;line-height:1}
 .atom .sym{font-size:14px;font-weight:900;line-height:1.05;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+#field.dense .atom{animation:none!important}
 .atom.drag{transform:scale(1.18);cursor:grabbing;filter:brightness(1.06);z-index:10!important}
 .atom.drag .nuc{box-shadow:0 0 0 5px rgba(11,132,232,.25), 0 8px 16px rgba(20,48,74,.35)!important}
 .atom.fresh{z-index:9!important}
@@ -186,7 +187,8 @@ main{flex:1;overflow:hidden;position:relative}
 .product-drop{position:absolute;top:20px;left:var(--x);font-size:30px;filter:drop-shadow(0 3px 3px rgba(20,48,74,.2));animation:productFall 1.65s ease-in forwards;pointer-events:none;z-index:2}
 .product-drop b{display:block;position:absolute;top:30px;left:50%;transform:translateX(-50%);font-size:9px;white-space:nowrap;background:#fff;border-radius:8px;padding:2px 5px;color:#24516c;box-shadow:0 1px 4px #9ab8cc}
 @keyframes productFall{0%{opacity:0;transform:translateY(-8px) scale(.7)}12%{opacity:1;transform:translateY(0) scale(1)}78%{opacity:1;transform:translateY(48px) scale(1)}100%{opacity:0;transform:translateY(74px) scale(.75)}}
-.product-stock{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0 10px}
+.product-stock{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0 10px;padding:8px;background:linear-gradient(180deg,#f0fbff,#e2f5ff);border:1px solid #b9dcf3;border-radius:12px;min-height:36px}.product-stock:before{content:'🧪 Beaker · created compounds';width:100%;font-size:10px;font-weight:900;color:#50738a}#reactorStock:before{content:'⚗️ Reactor beaker · created products'}
+.manual-reaction-field{min-height:66px;border:1px dashed #8ec5e6;border-radius:12px;background:linear-gradient(180deg,#f7fcff,#eaf7ff);padding:7px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:7px 0}.manual-reaction-field .manual-caption{width:100%;font-size:10px;font-weight:800;color:#5c7890}.manual-reaction-field .manual-bubble{width:36px;height:36px;border-radius:50%;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;animation:manualBob 1.8s ease-in-out infinite;box-shadow:inset -3px -4px 6px rgba(0,0,0,.18),0 2px 5px rgba(20,48,74,.18)}.manual-reaction-field .manual-bubble .an{font-size:7px;line-height:1}.manual-reaction-field .manual-bubble .sym{font-size:12px;font-weight:900;line-height:1}.manual-reaction-field .manual-empty{font-size:11px;color:var(--dim)}@keyframes manualBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .stock-chip{border-radius:12px;background:#effaf3;border:1px solid #b4e3c0;color:#246b39;padding:5px 9px;font-weight:800;font-size:11px}
 /* ---------- CARDS ---------- */
 .card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 2px 8px rgba(20,48,74,.07)}
@@ -555,7 +557,7 @@ const DEF = () => ({
   essence:0, inv:{}, field:[], discovered:[], compounds:{}, compoundSeen:{}, compoundCrafted:{}, plantBatch:{},
   reactions:{}, reactionSeen:{},
   currency:'USD',
-  tokens:0, noAds:false, boostUntil:0, genLevel:0, tokensBought:0, dayGift:'', genAcc:0, groupBonus:{},
+  tokens:0, noAds:false, boostUntil:0, genLevel:0, activeTab:'lab', openZoneId:null, tokensBought:0, dayGift:'', genAcc:0, groupBonus:{},
   zonesUnlocked:[], zoneDone:{}, zoneAtoms:{}, mergeAllUnlocked:false,
   upg:{tapPower:0,tapLuck:0,mergeLuck:0,autoTap:0,autoMerge:0,autoCollect:0,sellEff:0,plantEff:0,reactorEff:0},
   stats:{taps:0,merges:0,earned:0,crafted:0,reacted:0},
@@ -580,6 +582,8 @@ if(!S.zoneAtoms || typeof S.zoneAtoms !== 'object') S.zoneAtoms = {};
 if(typeof S.mergeAllUnlocked !== 'boolean') S.mergeAllUnlocked = false;
 if(!S.compoundCrafted || typeof S.compoundCrafted !== 'object') S.compoundCrafted = {};
 if(!S.plantBatch || typeof S.plantBatch !== 'object') S.plantBatch = {};
+if(typeof S.activeTab !== 'string') S.activeTab = 'lab';
+if(typeof S.openZoneId !== 'string') S.openZoneId = null;
 function save(){
   S.last = Date.now();
   const clean = Object.assign({}, S);
@@ -815,9 +819,16 @@ function startFieldSys(){
   fieldSys = true;
   requestAnimationFrame(fieldTick);
 }
-function fieldTick(){
+let lastFieldFrame = 0;
+function fieldTick(now){
+  if(document.hidden){ fieldSys = false; return; }
+  now = now || performance.now();
+  if(now - lastFieldFrame < 33){ requestAnimationFrame(fieldTick); return; }
+  const dt = lastFieldFrame ? Math.min(2.5,(now-lastFieldFrame)/16.67) : 1;
+  lastFieldFrame = now;
   const w = fieldW(), h = fieldH();
   const arr = curField();
+  fieldEl.classList.toggle('dense', arr.length > 24);
   if(!arr.length){ fieldSys = false; return; }
   for(const a of arr){
     if(a.drag || a.el === undefined) continue;
@@ -827,7 +838,7 @@ function fieldTick(){
       a.x = Math.min(Math.max((a.x !== undefined ? a.x : Math.random()*maxX), 2), Math.max(2, maxX));
       a.y = Math.min(Math.max((a.y !== undefined ? a.y : Math.random()*maxY), 2), Math.max(2, maxY));
     }
-    a.x += a.vx; a.y += a.vy;
+    a.x += a.vx * dt; a.y += a.vy * dt;
     if(a.x < 2){ a.x = 2; a.vx = Math.abs(a.vx); }
     if(a.x > maxX){ a.x = maxX; a.vx = -Math.abs(a.vx); }
     if(a.y < 2){ a.y = 2; a.vy = Math.abs(a.vy); }
@@ -1015,12 +1026,14 @@ function mergeEl(i){                         // single pair (used by Auto-Merger
   sfx('merge');
   renderInv(); renderHeader(); save();
 }
-function mergeAllPairs(i){                   // inventory tile: exactly ONE pair per tap
+function mergeAllPairs(i){                   // inventory tile: merge every available pair of this element
   if((S.inv[i] || 0) < 2 || i >= 117) return;
-  const r = doMergePair(i);
-  if(r < 0) return;
+  const pairs = Math.floor((S.inv[i] || 0) / 2);
+  let made = 0;
+  for(let n=0;n<pairs;n++) if(doMergePair(i) >= 0) made++;
+  if(!made) return;
   sfx('merge');
-  toast('⚡ 2 ' + ELEMENTS[i][0] + ' → 1 ' + ELEMENTS[r][0] + ' (one pair)');
+  toast('⚡ Merged all ' + pairs + ' available pair' + (pairs === 1 ? '' : 's') + ' of ' + ELEMENTS[i][0] + ' → ' + made + ' ' + ELEMENTS[i+1][0]);
   renderInv(); renderHeader(); updateHint(); save();
 }
 function mergeAllInv(){                      // Premium MASTER merge: cascade everything until no pair remains
@@ -1523,13 +1536,15 @@ function renderPlant(){
     const batch = S.plantBatch[ci] || {};
     const manualReady = manualBatchReady(ci);
     const hasBatch = Object.keys(batch).some(k => batch[k] > 0);
+    const manualBubbles = Object.keys(batch).flatMap(k => Array.from({length:Math.min(12,batch[k]||0)}, () => '<span class="manual-bubble" style="' + atomStyle(+k) + '">' + atomInner(+k) + '</span>')).join('');
+    const manualField = '<div class="manual-reaction-field"><span class="manual-caption">⚗️ Floating reaction area · fed atoms</span>' + (manualBubbles || '<span class="manual-empty">Tap +1 beside an ingredient to float it here</span>') + '</div>';
     const priorCount = ci > 0 ? (S.compoundCrafted[ci - 1] || 0) : 10;
     const priorGate = ci > 0 && priorCount < 10;
     const gate = priorGate ? '<p class="dim">🔒 Craft the previous compound (' + COMPOUNDS[ci-1].name + ') 10 times to unlock this recipe · ' + priorCount + '/10</p>' :
       '<p class="dim">Created: ' + (S.compoundCrafted[ci] || 0) + (ci < COMPOUNDS.length - 1 ? ' · make 10 to unlock ' + COMPOUNDS[ci+1].name : ' · final Plant recipe') + '</p>';
     return '<div class="card">' +
       '<h3>🧪 ' + c.name + ' <span class="formula">' + c.formula + '</span> <span class="lvl">Owned: ' + fmt(owned) + '</span></h3>' +
-      '<div class="chips"><span class="lbl">Available / needs · +1 feeds manually:</span>' + chips + '</div>' + gate +
+      '<div class="chips"><span class="lbl">Available / needs · +1 feeds manually:</span>' + chips + '</div>' + manualField + gate +
       '<p>Value: <b>' + money(val) + '</b> each</p>' +
       '<div class="row">' +
         '<button class="btn green" ' + (can ? '' : 'disabled') + ' onclick="craft(' + ci + ')">' + (priorGate ? '🔒 Need ' + (10-priorCount) + ' more previous' : '⚗️ Make 1 automatically') + '</button>' +
@@ -1620,6 +1635,7 @@ function openZone(gid){
   const g = zoneGroup(gid); if(!g) return;
   if(zoneOpen) closeZone();
   zoneOpen = gid;
+  S.openZoneId = gid;
   fieldEl.classList.add('zone-open');
   buildZoneNodes(gid);
   updateZoneHead();
@@ -1633,6 +1649,7 @@ function closeZone(){
   for(const a of zoneElsOf(zoneOpen)){ if(a.node){ a.node.remove(); a.node = null; } }
   $('zoneAtoms').innerHTML = '';
   zoneOpen = null;
+  S.openZoneId = null;
   fieldEl.classList.remove('zone-open');
   renderZoneBar();
   updateHint();
@@ -1787,6 +1804,8 @@ function showTab(name){
   if(name === 'table') renderTable();
   if(name === 'shop') renderShop();
   if(name === 'lab') renderInv();
+  S.activeTab = name;
+  save();
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
@@ -1890,7 +1909,9 @@ setInterval(() => {
 }, 400);
 setInterval(() => genTick(false), 1000);
 setInterval(save, 5000);
-document.addEventListener('visibilitychange', () => { if(document.hidden) save(); });
+document.addEventListener('visibilitychange', () => { if(document.hidden) save(); else if(curField().length) startFieldSys(); });
+window.addEventListener('pagehide', save);
+window.addEventListener('freeze', save);
 window.addEventListener('beforeunload', save);
 
 /* ================= OFFLINE PROGRESS ================= */
@@ -1968,6 +1989,8 @@ if(S.field.length){
 if(fieldMigrated) save();
 renderHeader(); renderInv(); renderTable(); updateTabs(); updateHint();
 renderZoneBar(); checkZones();
+if(S.openZoneId && zoneGroup(S.openZoneId) && S.zonesUnlocked.includes(S.openZoneId)) openZone(S.openZoneId);
+if(S.activeTab && S.activeTab !== 'lab') showTab(S.activeTab);
 offline();
 // The persistent hint already gives the first action; avoid an intrusive toast over the header.
 </script>
